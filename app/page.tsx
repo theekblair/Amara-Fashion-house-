@@ -17,10 +17,19 @@ const products: Product[] = [
   { id: 2, name: "Dress 02", category: "Dresses", price: null, note: "Available at Amara.", image: "/images/Dress%202.jpg" },
   { id: 3, name: "Dress 03", category: "Dresses", price: null, note: "Available at Amara.", image: "/images/Dress%203.jpg" },
   { id: 4, name: "Dress 04", category: "Dresses", price: null, note: "Available at Amara.", image: "/images/Dress%204.jpg" },
-  { id: 5, name: "Handbag 01", category: "Bags", price: null, note: "Available at Amara.", image: "/images/Hand%20bag%201.jpg" },
-  { id: 6, name: "Handbag 02", category: "Bags", price: null, note: "Available at Amara.", image: "/images/Handbag%202.jpg" },
-  { id: 7, name: "Watch 01", category: "Watches", price: null, note: "Available at Amara.", image: "/images/Watch1.jpg" },
-  { id: 8, name: "Watch 02", category: "Watches", price: null, note: "Available at Amara.", image: "/images/Watch%202.jpg" }
+  { id: 5, name: "Dress 05", category: "Dresses", price: null, note: "Available at Amara.", image: "/images/Dress%205.jpg" },
+  { id: 6, name: "Dress 06", category: "Dresses", price: null, note: "Available at Amara.", image: "/images/Dress%206.jpg" },
+  { id: 7, name: "Handbag 01", category: "Bags", price: null, note: "Available at Amara.", image: "/images/Hand%20bag%201.jpg" },
+  { id: 8, name: "Handbag 02", category: "Bags", price: null, note: "Available at Amara.", image: "/images/Handbag%202.jpg" },
+  { id: 9, name: "Handbag 03", category: "Bags", price: null, note: "Available at Amara.", image: "/images/Handbag%203.jpg" },
+  { id: 10, name: "Handbag 04", category: "Bags", price: null, note: "Available at Amara.", image: "/images/Handbag4.jpg" },
+  { id: 11, name: "Handbag 05", category: "Bags", price: null, note: "Available at Amara.", image: "/images/Handbag%205.jpg" },
+  { id: 12, name: "Watch 01", category: "Watches", price: null, note: "Available at Amara.", image: "/images/Watch1.jpg" },
+  { id: 13, name: "Watch 02", category: "Watches", price: null, note: "Available at Amara.", image: "/images/Watch%202.jpg" },
+  { id: 14, name: "Watch 03", category: "Watches", price: null, note: "Available at Amara.", image: "/images/Watch%203.jpg" },
+  { id: 15, name: "Watch 04", category: "Watches", price: null, note: "Available at Amara.", image: "/images/Watch%205.jpg" },
+  { id: 16, name: "Watch 05", category: "Watches", price: null, note: "Available at Amara.", image: "/images/Watch%206.jpg" },
+  { id: 17, name: "Watch 06", category: "Watches", price: null, note: "Available at Amara.", image: "/images/Watch%207.jpg" }
 ];
 
 const categories = ["All pieces", "Dresses", "Bags", "Watches"];
