@@ -7,22 +7,24 @@ type Product = {
   id: number;
   name: string;
   category: string;
-  price: number;
+  price: number | null;
   note: string;
-  image?: string;
+  image: string;
 };
 
 const products: Product[] = [
-  { id: 1, name: "Satin Midi Dress", category: "Dresses", price: 85000, note: "Soft movement, easy elegance." },
-  { id: 2, name: "The Everyday Blouse", category: "Tops", price: 55000, note: "A piece you'll reach for." },
-  { id: 3, name: "Wide-Leg Denim", category: "Bottoms", price: 95000, note: "An easy, relaxed fit." },
-  { id: 4, name: "Two-Piece Set", category: "Sets", price: 125000, note: "One look, already considered." },
-  { id: 5, name: "Classic White Shirt", category: "Tops", price: 60000, note: "A wardrobe constant." },
-  { id: 6, name: "Mini Shoulder Bag", category: "Accessories", price: 65000, note: "Just enough room." }
+  { id: 1, name: "Dress 01", category: "Dresses", price: null, note: "Available at Amara.", image: "/images/Dress1%20.jpg" },
+  { id: 2, name: "Dress 02", category: "Dresses", price: null, note: "Available at Amara.", image: "/images/Dress%202.jpg" },
+  { id: 3, name: "Dress 03", category: "Dresses", price: null, note: "Available at Amara.", image: "/images/Dress%203.jpg" },
+  { id: 4, name: "Dress 04", category: "Dresses", price: null, note: "Available at Amara.", image: "/images/Dress%204.jpg" },
+  { id: 5, name: "Handbag 01", category: "Bags", price: null, note: "Available at Amara.", image: "/images/Hand%20bag%201.jpg" },
+  { id: 6, name: "Handbag 02", category: "Bags", price: null, note: "Available at Amara.", image: "/images/Handbag%202.jpg" },
+  { id: 7, name: "Watch 01", category: "Watches", price: null, note: "Available at Amara.", image: "/images/Watch1.jpg" },
+  { id: 8, name: "Watch 02", category: "Watches", price: null, note: "Available at Amara.", image: "/images/Watch%202.jpg" }
 ];
 
-const categories = ["All pieces", "Dresses", "Tops", "Bottoms", "Sets", "Accessories"];
-const money = (amount: number) => "UGX " + amount.toLocaleString("en-UG");
+const categories = ["All pieces", "Dresses", "Bags", "Watches"];
+const money = (amount: number | null) => amount === null ? "Ask for price" : "UGX " + amount.toLocaleString("en-UG");
 
 export default function Home() {
   const [activeCategory, setActiveCategory] = useState("All pieces");
@@ -39,15 +41,15 @@ export default function Home() {
   }), [activeCategory, query]);
 
   const bagItems = bag.map((id) => products.find((product) => product.id === id)).filter(Boolean) as Product[];
-  const total = bagItems.reduce((sum, item) => sum + item.price, 0);
+  const total = bagItems.reduce((sum, item) => sum + (item.price ?? 0), 0);
 
   function addToBag(id: number) {
     setBag((current) => [...current, id]);
   }
 
   function checkout() {
-    const lines = bagItems.map((item) => `• ${item.name} — ${money(item.price)}`).join("%0A");
-    const message = encodeURIComponent(`Hello Amara Fashion House, I'd like to enquire about:%0A${lines}%0A%0ATotal: ${money(total)}%0APlease confirm availability and delivery.`);
+    const lines = bagItems.map((item) => `• ${item.name} — please confirm price`).join("%0A");
+    const message = encodeURIComponent(`Hello Amara Fashion House, I'd like to enquire about:%0A${lines}%0A%0APlease confirm prices, availability and delivery.`);
     window.open(`https://wa.me/256700000000?text=${message}`, "_blank", "noopener,noreferrer");
   }
 
@@ -79,11 +81,10 @@ export default function Home() {
           <div className="hero-foot"><span>01 / 03</span><span>NEW SEASON · KAMPALA</span></div>
         </div>
         <div className="hero-visual">
-          <div className="hero-art">
-            <div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" />
-            <div className="art-center"><span>AMARA</span><i>FASHION HOUSE</i></div>
+          <div className="hero-art hero-photo">
+            <img src="/images/Hero.jpg" alt="Amara Fashion House collection" />
             <span className="art-index">A—01</span>
-            <span className="art-caption">THE ART OF GETTING DRESSED</span>
+            <span className="art-caption">THE AMARA EDIT</span>
           </div>
           <div className="hero-visual-note"><span>CURATED IN KAMPALA</span><ArrowUpRight size={16} /></div>
         </div>
@@ -108,8 +109,8 @@ export default function Home() {
           {visibleProducts.map((product, index) => (
             <article className="product-card" key={product.id}>
               <div className={`product-image product-tone-${index % 4}`}>
+                <img src={product.image} alt={product.name} loading="lazy" />
                 <span className="image-label">AMARA / {String(product.id).padStart(2, "0")}</span>
-                <span className="image-placeholder">{product.category.toUpperCase()}</span>
                 <button className="quick-add" onClick={() => addToBag(product.id)} aria-label={`Add ${product.name} to bag`}><Plus size={18} strokeWidth={1.5} /></button>
               </div>
               <div className="product-meta"><div><h3>{product.name}</h3><p>{product.note}</p></div><span className="price">{money(product.price)}</span></div>
@@ -132,7 +133,7 @@ export default function Home() {
       </footer>
 
       {bagOpen && <div className="overlay" onClick={() => setBagOpen(false)}><aside className="bag-drawer" onClick={(event) => event.stopPropagation()}><div className="drawer-head"><div><p className="eyebrow">YOUR SELECTION</p><h2>Your bag <span>({bag.length})</span></h2></div><button className="icon-button" onClick={() => setBagOpen(false)} aria-label="Close bag"><X /></button></div>
-        {bagItems.length === 0 ? <div className="bag-empty"><ShoppingBag size={28} strokeWidth={1.2} /><p>Your bag is waiting.</p><button className="text-link" onClick={() => setBagOpen(false)}>Explore the collection <ArrowRight size={15} /></button></div> : <><div className="bag-lines">{bagItems.map((item, index) => <div className="bag-line" key={`${item.id}-${index}`}><div><h3>{item.name}</h3><span>{money(item.price)}</span></div><button onClick={() => setBag((current) => { const next = [...current]; next.splice(index, 1); return next; })}>Remove</button></div>)}</div><div className="bag-total"><span>Subtotal</span><strong>{money(total)}</strong></div><button className="checkout-button" onClick={checkout}>Continue on WhatsApp <ArrowUpRight size={17} /></button><p className="checkout-note">We'll confirm availability, delivery and payment with you.</p></>}
+        {bagItems.length === 0 ? <div className="bag-empty"><ShoppingBag size={28} strokeWidth={1.2} /><p>Your bag is waiting.</p><button className="text-link" onClick={() => setBagOpen(false)}>Explore the collection <ArrowRight size={15} /></button></div> : <><div className="bag-lines">{bagItems.map((item, index) => <div className="bag-line" key={`${item.id}-${index}`}><div><h3>{item.name}</h3><span>{money(item.price)}</span></div><button onClick={() => setBag((current) => { const next = [...current]; next.splice(index, 1); return next; })}>Remove</button></div>)}</div><div className="bag-total"><span>Price</span><strong>Confirmed on WhatsApp</strong></div><button className="checkout-button" onClick={checkout}>Continue on WhatsApp <ArrowUpRight size={17} /></button><p className="checkout-note">We'll confirm availability, delivery and payment with you.</p></>}
       </aside></div>}
     </main>
   );
