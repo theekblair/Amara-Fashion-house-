@@ -69,7 +69,6 @@ export default function Home() {
         <a className="wordmark" href="#" aria-label="Amara Fashion House home">amara<span>.</span></a>
         <nav className={mobileMenu ? "nav nav-open" : "nav"}>
           <a href="#collection" onClick={() => setMobileMenu(false)}>Collection</a>
-          <a href="#story" onClick={() => setMobileMenu(false)}>About</a>
           <a href="#visit" onClick={() => setMobileMenu(false)}>Visit us</a>
         </nav>
         <div className="header-actions">
