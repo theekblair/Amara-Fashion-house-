@@ -64,7 +64,6 @@ export default function Home() {
 
   return (
     <main>
-      <div className="topline">NTINDA, KAMPALA</div>
       <header className="header">
         <a className="wordmark" href="#" aria-label="Amara Fashion House home">amara<span>.</span></a>
         <nav className={mobileMenu ? "nav nav-open" : "nav"}>
