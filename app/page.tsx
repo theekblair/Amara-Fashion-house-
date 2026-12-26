@@ -64,12 +64,12 @@ export default function Home() {
 
   return (
     <main>
-      <div className="topline">A considered edit of everyday style <span>·</span> Ntinda, Kampala</div>
+      <div className="topline">NTINDA, KAMPALA</div>
       <header className="header">
         <a className="wordmark" href="#" aria-label="Amara Fashion House home">amara<span>.</span></a>
         <nav className={mobileMenu ? "nav nav-open" : "nav"}>
           <a href="#collection" onClick={() => setMobileMenu(false)}>Collection</a>
-          <a href="#story" onClick={() => setMobileMenu(false)}>Our point of view</a>
+          <a href="#story" onClick={() => setMobileMenu(false)}>About</a>
           <a href="#visit" onClick={() => setMobileMenu(false)}>Visit us</a>
         </nav>
         <div className="header-actions">
@@ -83,11 +83,11 @@ export default function Home() {
 
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow">THE AMARA EDIT · 001</p>
-          <h1>Style, with<br /><em>room to breathe.</em></h1>
-          <p className="hero-description">Pieces for the days that make up a life. Thoughtfully chosen, easy to wear, always yours.</p>
-          <a className="text-link" href="#collection">Explore the collection <ArrowDownRight size={17} strokeWidth={1.5} /></a>
-          <div className="hero-foot"><span>01 / 03</span><span>NEW SEASON · KAMPALA</span></div>
+          <p className="eyebrow">AMARA / 01</p>
+          <h1>Everyday,<br /><em>elevated.</em></h1>
+          
+          <a className="text-link" href="#collection">Shop the collection <ArrowDownRight size={17} strokeWidth={1.5} /></a>
+          <div className="hero-foot"><span>01 / 01</span><span>AMARA</span></div>
         </div>
         <div className="hero-visual">
           <div className="hero-art hero-photo">
@@ -95,20 +95,13 @@ export default function Home() {
             <span className="art-index">A—01</span>
             <span className="art-caption">THE AMARA EDIT</span>
           </div>
-          <div className="hero-visual-note"><span>CURATED IN KAMPALA</span><ArrowUpRight size={16} /></div>
+          <div className="hero-visual-note"><span>NTINDA</span><ArrowUpRight size={16} /></div>
         </div>
-      </section>
-
-      <section className="intro-strip" id="story">
-        <span className="eyebrow">A LITTLE ABOUT US</span>
-        <p>Good style isn't complicated. It's finding the pieces that feel like <em>you</em>, and wearing them your way.</p>
-        <span className="intro-mark">A.</span>
       </section>
 
       <section className="collection section" id="collection">
         <div className="section-heading">
-          <div><p className="eyebrow">THE COLLECTION</p><h2>Find your <em>everyday.</em></h2></div>
-          <p className="section-side-note">A small edit of pieces<br />worth keeping close.</p>
+          <div><p className="eyebrow">AMARA / 02</p><h2>The <em>collection.</em></h2></div>
         </div>
         <div className="filters">
           <div className="filter-list">{categories.map((category) => <button key={category} className={activeCategory === category ? "filter active" : "filter"} onClick={() => setActiveCategory(category)}>{category}</button>)}</div>
@@ -122,27 +115,21 @@ export default function Home() {
                 <span className="image-label">AMARA / {String(product.id).padStart(2, "0")}</span>
                 <button className="quick-add" onClick={() => addToBag(product.id)} aria-label={`Add ${product.name} to bag`}><Plus size={18} strokeWidth={1.5} /></button>
               </div>
-              <div className="product-meta"><div><h3>{product.name}</h3><p>{product.note}</p></div><span className="price">{money(product.price)}</span></div>
+              <div className="product-meta"><div><h3>{product.name}</h3></div><span className="price">{money(product.price)}</span></div>
             </article>
           ))}
           {visibleProducts.length === 0 && <div className="empty-state">No pieces found. Try another search.</div>}
         </div>
-        <div className="collection-end"><span>THAT'S THE EDIT — FOR NOW.</span><a href="https://wa.me/256700000000" target="_blank" rel="noreferrer">Ask about a piece <ArrowUpRight size={15} /></a></div>
-      </section>
-
-      <section className="note-section">
-        <div className="note-number">A / 02</div>
-        <div className="note-content"><p className="eyebrow">LESS, BUT BETTER</p><h2>Wear what<br /><em>feels like you.</em></h2><p>We believe getting dressed should feel simple. A few good pieces, chosen with care, can take you anywhere.</p><a href="#collection" className="text-link">See what's in store <ArrowRight size={16} /></a></div>
-        <div className="note-aside"><span>AMARA</span><span>FASHION HOUSE</span><span>NTINDA · KAMPALA</span></div>
+        <div className="collection-end"><span>AMARA / NTINDA</span><a href="https://wa.me/256700000000" target="_blank" rel="noreferrer">Enquire <ArrowUpRight size={15} /></a></div>
       </section>
 
       <footer id="visit">
-        <div className="footer-main"><div><a className="wordmark footer-logo" href="#">amara<span>.</span></a><p>Considered style, close to home.</p></div><div className="footer-links"><div><span className="eyebrow">FIND US</span><p>Ntinda, Kampala<br />Uganda</p></div><div><span className="eyebrow">SAY HELLO</span><a href="https://wa.me/256700000000" target="_blank" rel="noreferrer">WhatsApp <ArrowUpRight size={13} /></a><a href="https://instagram.com/" target="_blank" rel="noreferrer">Instagram <ArrowUpRight size={13} /></a></div></div></div>
+        <div className="footer-main"><div><a className="wordmark footer-logo" href="#">amara<span>.</span></a></div><div className="footer-links"><div><span className="eyebrow">FIND US</span><p>Ntinda, Kampala<br />Uganda</p></div><div><span className="eyebrow">SAY HELLO</span><a href="https://wa.me/256700000000" target="_blank" rel="noreferrer">WhatsApp <ArrowUpRight size={13} /></a><a href="https://instagram.com/" target="_blank" rel="noreferrer">Instagram <ArrowUpRight size={13} /></a></div></div></div>
         <div className="footer-bottom"><span>© 2026 AMARA FASHION HOUSE</span><span>MADE WITH INTENTION.</span><a href="#top" onClick={(event) => { event.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }}>BACK TO TOP ↑</a></div>
       </footer>
 
       {bagOpen && <div className="overlay" onClick={() => setBagOpen(false)}><aside className="bag-drawer" onClick={(event) => event.stopPropagation()}><div className="drawer-head"><div><p className="eyebrow">YOUR SELECTION</p><h2>Your bag <span>({bag.length})</span></h2></div><button className="icon-button" onClick={() => setBagOpen(false)} aria-label="Close bag"><X /></button></div>
-        {bagItems.length === 0 ? <div className="bag-empty"><ShoppingBag size={28} strokeWidth={1.2} /><p>Your bag is waiting.</p><button className="text-link" onClick={() => setBagOpen(false)}>Explore the collection <ArrowRight size={15} /></button></div> : <><div className="bag-lines">{bagItems.map((item, index) => <div className="bag-line" key={`${item.id}-${index}`}><div><h3>{item.name}</h3><span>{money(item.price)}</span></div><button onClick={() => setBag((current) => { const next = [...current]; next.splice(index, 1); return next; })}>Remove</button></div>)}</div><div className="bag-total"><span>Price</span><strong>Confirmed on WhatsApp</strong></div><button className="checkout-button" onClick={checkout}>Continue on WhatsApp <ArrowUpRight size={17} /></button><p className="checkout-note">We'll confirm availability, delivery and payment with you.</p></>}
+        {bagItems.length === 0 ? <div className="bag-empty"><ShoppingBag size={28} strokeWidth={1.2} /><p>Your bag is empty.</p><button className="text-link" onClick={() => setBagOpen(false)}>Explore the collection <ArrowRight size={15} /></button></div> : <><div className="bag-lines">{bagItems.map((item, index) => <div className="bag-line" key={`${item.id}-${index}`}><div><h3>{item.name}</h3><span>{money(item.price)}</span></div><button onClick={() => setBag((current) => { const next = [...current]; next.splice(index, 1); return next; })}>Remove</button></div>)}</div><div className="bag-total"><span>Price</span><strong>Confirmed on WhatsApp</strong></div><button className="checkout-button" onClick={checkout}>Continue on WhatsApp <ArrowUpRight size={17} /></button></>}
       </aside></div>}
     </main>
   );
