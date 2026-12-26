@@ -70,4 +70,55 @@ footer{background:#292823;color:#f4f0e9;padding:58px 6.2% 22px}
 .header .nav a{color:white}.header .wordmark span{color:white}.header .bag-button i{border-color:#ffffff99}
 .hero.hero-full{min-height:100vh;min-height:100svh;padding:110px 5% 50px}
 .hero-shade{background:linear-gradient(180deg,rgba(0,0,0,.35),transparent 28%,rgba(0,0,0,.12) 65%,rgba(0,0,0,.2)),linear-gradient(90deg,rgba(20,17,14,.24),rgba(20,17,14,.12))}
-@media(max-width:760px){.nav{background:#292823;border:0}.hero.hero-full{min-height:100vh;min-height:100svh}.hero-background{object-position:center 38%}}
+@media(max-width:760px){.nav{background:#292823;border:0}.hero.hero-full{min-height:100vh;min-height:100svh}.hero-background{object-position:center 38%}
+
+/* Modern storefront — collection and lower page */
+.collection{background:#f5f5f7;color:#1d1d1f;padding:clamp(64px,8vw,120px) 6.2% 80px}
+.collection .section-heading{margin-bottom:32px}
+.collection .eyebrow{color:#737378;font-size:11px;letter-spacing:.12em}
+.collection .section-heading h2{font-family:var(--sans);font-size:clamp(42px,6.5vw,88px);font-weight:600;letter-spacing:-.065em;line-height:1.04;margin:12px 0 0}
+.collection .section-heading h2 em{font-family:inherit;font-style:normal;font-weight:inherit;letter-spacing:inherit}
+.filters{border:0;padding:0;margin:0 0 30px;gap:16px;align-items:center}
+.filter-list{display:flex;gap:8px;flex-wrap:wrap}
+.filter{border:1px solid #dedee2;background:#fff;color:#424247;padding:10px 19px;border-radius:999px;font-size:13px;font-weight:500;transition:background .2s,color .2s,transform .2s}
+.filter:hover{transform:translateY(-2px);border-color:#a5a5aa}
+.filter.active{background:#1d1d1f;color:white;border-color:#1d1d1f}
+.filter.active:after{display:none}
+.result-count{font-size:11px;color:#707075;letter-spacing:.08em}
+.product-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.product-card{background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.035);transition:transform .25s,box-shadow .25s}
+.product-card:hover{transform:translateY(-4px);box-shadow:0 14px 35px rgba(0,0,0,.09)}
+.product-image{height:auto;aspect-ratio:4/5;border-radius:0;background:#e8e8ed}
+.product-card:hover .product-image>img{transform:scale(1.04)}
+.image-label{top:16px;left:16px;background:rgba(255,255,255,.88);color:#252529;text-shadow:none;border-radius:30px;padding:7px 10px;font-size:9px;letter-spacing:.06em;backdrop-filter:blur(12px)}
+.quick-add{width:42px;height:42px;right:14px;bottom:14px;background:rgba(255,255,255,.9);color:#1d1d1f;box-shadow:0 3px 12px #0002;backdrop-filter:blur(12px)}
+.product-meta{padding:18px 20px 20px;align-items:center;flex-direction:row;gap:8px}
+.product-meta h3{font-size:17px;font-weight:600;letter-spacing:-.035em;margin:0}
+.price{font-size:12px;color:#66666c}
+.collection-end{border-color:#d9d9de;margin-top:36px;font-size:10px}
+.collection-end a{font-size:13px;background:#1d1d1f;color:#fff;padding:12px 18px;border-radius:30px}
+footer{background:#1d1d1f;padding:64px 6.2% 24px}
+.footer-main{padding-bottom:48px}
+.footer-logo{font-size:42px}
+.footer-links p,.footer-links a{font-size:13px}
+.footer-bottom{font-size:10px}
+.bag-drawer{background:#f5f5f7;border-radius:24px 0 0 24px}
+.checkout-button{border-radius:999px;background:#1d1d1f}
+@media(min-width:1200px){.product-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){
+.collection{padding:54px 4% 48px}
+.collection .section-heading{margin-bottom:24px}
+.collection .section-heading h2{font-size:clamp(40px,10vw,64px)}
+.filters{flex-wrap:wrap;gap:12px;margin-bottom:20px}
+.filter{font-size:12px;padding:9px 14px}
+.filter-list{gap:6px}
+.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.product-card{border-radius:16px}
+.product-meta{padding:12px;flex-direction:column;align-items:flex-start;gap:4px}
+.product-meta h3{font-size:14px}
+.price{font-size:11px}
+.image-label{top:9px;left:9px;font-size:7px;padding:5px 7px}
+.quick-add{width:34px;height:34px;right:9px;bottom:9px}
+.footer-links{gap:36px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
