@@ -80,21 +80,12 @@ export default function Home() {
 
       {searchOpen && <div className="search-panel"><Search size={17} /><input autoFocus placeholder="Search the collection" value={query} onChange={(event) => { setQuery(event.target.value); setActiveCategory("All pieces"); }} /><button onClick={() => { setQuery(""); setSearchOpen(false); }} aria-label="Close search"><X size={17} /></button></div>}
 
-      <section className="hero">
-        <div className="hero-copy">
-          <p className="eyebrow">AMARA / 01</p>
-          <h1>Everyday,<br /><em>elevated.</em></h1>
-          
-          <a className="text-link" href="#collection">Shop the collection <ArrowDownRight size={17} strokeWidth={1.5} /></a>
-          <div className="hero-foot"><span>01 / 01</span><span>AMARA</span></div>
-        </div>
-        <div className="hero-visual">
-          <div className="hero-art hero-photo">
-            <img src="/images/Hero.jpg" alt="Amara Fashion House collection" />
-            <span className="art-index">A—01</span>
-            <span className="art-caption">THE AMARA EDIT</span>
-          </div>
-          <div className="hero-visual-note"><span>NTINDA</span><ArrowUpRight size={16} /></div>
+      <section className="hero hero-full">
+        <img className="hero-background" src="/images/Hero.jpg" alt="" />
+        <div className="hero-shade" />
+        <div className="hero-title-wrap">
+          <h1>AMARA’S<br />FASHION HOUSE</h1>
+          <a className="hero-shop" href="#collection">Shop collection <ArrowDownRight size={18} /></a>
         </div>
       </section>
 
