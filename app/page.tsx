@@ -17,7 +17,7 @@ export default function Home(){
  const change=(id:number,n:number)=>setQty(old=>({...old,[id]:Math.max(0,Math.min(99,(old[id]||0)+n))}));
  const message="Hello Ember Kitchen! I'd like to order:\n"+chosen.map(i=>qty[i.id]+" × "+i.name+" — "+money(qty[i.id]*i.price)).join("\n")+"\n\nSubtotal: "+money(total)+"\nMethod: "+mode+(mode==="Delivery"?"\nArea: "+zone+"\nDelivery fee to be confirmed.":"")+"\nNotes: "+(notes||"None");
  return <><header><div className="brand"><span className="mark">E</span><div>EMBER <small>KITCHEN</small></div></div><button className="outline" onClick={()=>setQr(true)}>QR code</button></header>
- <main><section className="hero"><div className="heroText"><span className="eyebrow">KAMPALA · FRESH FROM THE KITCHEN</span><h1>Good food.<br/>One tap away.</h1><p>Explore our menu and order on WhatsApp.</p></div></section>
+ <main><section className="hero"><div className="heroText"><span className="eyebrow">KAMPALA · FRESH FROM THE KITCHEN</span><h1>Good food.<br/>One tap away.</h1><p>Explore our menu and build your order.</p></div></section>
  <section className="menu"><div className="heading"><div><span className="eyebrow">FRESHLY MADE</span><h2>Our menu</h2></div></div>
  <nav>{cats.map(c=><button key={c} className={cat===c?"active":""} onClick={()=>setCat(c)}>{c}</button>)}</nav>
  <div className="items">{items.filter(i=>cat==="All"||i.cat===cat).map(i=><article key={i.id}><img src={"https://images.unsplash.com/"+i.img+"?auto=format&fit=crop&w=900&q=85"} alt={i.name}/><div className="info"><span className="eyebrow">{i.cat}</span><h3>{i.name}</h3><p>{i.desc}</p><div className="price"><strong>{money(i.price)}</strong><button aria-label={"Add "+i.name} onClick={()=>change(i.id,1)}>+ Add</button></div></div></article>)}</div></section></main>
@@ -28,7 +28,7 @@ export default function Home(){
  {mode==="Delivery"&&<><label htmlFor="zone">Delivery area</label><input id="zone" value={zone} onChange={e=>setZone(e.target.value)} placeholder="e.g. Ntinda"/><small>Delivery fee confirmed by the restaurant.</small></>}
  <label htmlFor="notes">Special instructions</label><textarea id="notes" value={notes} onChange={e=>setNotes(e.target.value)} placeholder="e.g. No onions" maxLength={500}/>
  <div className="line"><b>Subtotal</b><strong>{money(total)}</strong></div>
- <form action="/order" method="POST"><input type="hidden" name="message" value={message}/><button className="send" disabled={!count||(mode==="Delivery"&&!zone.trim())}>Send order to WhatsApp →</button></form><small>Review and press Send in WhatsApp to place your order.</small></section></div>}
+ <button className="send" disabled>Checkout being connected</button><small>Online ordering is temporarily unavailable.</small></section></div>}
  {qr&&<div className="overlay" onClick={()=>setQr(false)}><section className="sheet qr" onClick={e=>e.stopPropagation()}><div className="heading"><h2>Menu QR code</h2><button className="outline" onClick={()=>setQr(false)}>Close</button></div>{url&&<QRCodeSVG value={url} size={220}/>}<p>Scan to open this menu.</p><button className="outline" onClick={()=>window.print()}>Print QR</button></section></div>}
  </>;
 }
