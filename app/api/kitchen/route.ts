@@ -11,7 +11,8 @@ export async function POST(req:Request){
  }
  const token=req.headers.get("authorization");if(!token)return NextResponse.json({error:"Sign in required"},{status:401});
  let fn="",args={};
- if(b.action==="list")fn="ember_staff_orders";
+ if(b.action==="accept"){fn="ember_accept";args={p_id:b.id,p_minutes:b.minutes};}
+ else if(b.action==="list")fn="ember_staff_orders";
  else if(b.action==="update"){fn="ember_staff_update";args={p_id:b.id,p_status:b.status,p_lat:b.lat??null,p_lng:b.lng??null};}
  else if(b.action==="collect"){fn="ember_collect";args={p_id:b.id,p_token:b.token};}
  else return NextResponse.json({error:"Invalid action"},{status:400});
