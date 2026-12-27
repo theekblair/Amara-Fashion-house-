@@ -11,6 +11,7 @@ const items=[
 const cats=["All","Burgers","Grill","Pizza","Local","Drinks"];
 const money=(n:number)=>"UGX "+n.toLocaleString("en-UG");
 export default function Home(){
+ const [name,setName]=useState(""),[phone,setPhone]=useState(""),[receipt,setReceipt]=useState<{id:string,token:string,mode:string}|null>(null);
  const [cat,setCat]=useState("All"),[qty,setQty]=useState<Record<number,number>>({}),[cart,setCart]=useState(false),[notes,setNotes]=useState(""),[mode,setMode]=useState("Pickup"),[zone,setZone]=useState(""),[qr,setQr]=useState(false),[url,setUrl]=useState("");
  useEffect(()=>setUrl(window.location.origin),[]);
  const chosen=items.filter(i=>(qty[i.id]||0)>0), count=chosen.reduce((s,i)=>s+qty[i.id],0), total=chosen.reduce((s,i)=>s+qty[i.id]*i.price,0);
@@ -28,7 +29,8 @@ export default function Home(){
  {mode==="Delivery"&&<><label htmlFor="zone">Delivery area</label><input id="zone" value={zone} onChange={e=>setZone(e.target.value)} placeholder="e.g. Ntinda"/><small>Delivery fee confirmed by the restaurant.</small></>}
  <label htmlFor="notes">Special instructions</label><textarea id="notes" value={notes} onChange={e=>setNotes(e.target.value)} placeholder="e.g. No onions" maxLength={500}/>
  <div className="line"><b>Subtotal</b><strong>{money(total)}</strong></div>
- <button className="send" disabled>Checkout being connected</button><small>Online ordering is temporarily unavailable.</small></section></div>}
+ <form onSubmit={e=>{e.preventDefault();if(!count)return;const id=crypto.randomUUID().slice(0,8).toUpperCase();const token=mode==="Pickup"?crypto.randomUUID().slice(0,6).toUpperCase():"";setReceipt({id,token,mode});setCart(false);setQty({});}}><label>Customer name</label><input required value={name} onChange={e=>setName(e.target.value)} placeholder="Your name" maxLength={80}/><label>Phone number</label><input required type="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="Contact number" maxLength={25}/><button className="send" disabled={!count||(mode==="Delivery"&&!zone.trim())}>Preview order →</button></form><small>Demo only — no order is sent to the restaurant yet.</small></section></div>}
+ {receipt&&<div className="overlay"><section className="sheet"><h2>Order preview</h2><p>Reference: {receipt.id}</p><p>Method: {receipt.mode}</p>{receipt.token&&<p>Sample pickup token: <strong>{receipt.token}</strong></p>}<p>This is a demo preview. No restaurant has received this order.</p><button className="send" onClick={()=>setReceipt(null)}>Back to menu</button></section></div>}
  {qr&&<div className="overlay" onClick={()=>setQr(false)}><section className="sheet qr" onClick={e=>e.stopPropagation()}><div className="heading"><h2>Menu QR code</h2><button className="outline" onClick={()=>setQr(false)}>Close</button></div>{url&&<QRCodeSVG value={url} size={220}/>}<p>Scan to open this menu.</p><button className="outline" onClick={()=>window.print()}>Print QR</button></section></div>}
  </>;
 }
