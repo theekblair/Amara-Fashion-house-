@@ -18,7 +18,7 @@ export default function Home(){
  useEffect(()=>{let alive=true;const refresh=async()=>{try{const r=await fetch("/api/menu",{cache:"no-store"});if(!r.ok)throw new Error();const d=await r.json();if(alive){setItems(d);setMenuError("");}}catch{if(alive)setMenuError("Menu unavailable. Retrying…");}};refresh();const t=setInterval(refresh,5000);return()=>{alive=false;clearInterval(t);};},[]);
 
  useEffect(()=>setUrl(window.location.origin),[]);
- const cleanPhone=phone.replace(/[\\s()-]/g,""); const validPhone=/^(?:0[347]\\d{8}|\\+256[347]\\d{8}|256[347]\\d{8})$/.test(cleanPhone); const validNames=!!firstName.trim()&&!!lastName.trim();
+ const cleanPhone=phone.replace(/[\s()-]/g,""); const validPhone=/^(?:0[347]\d{8}|\+256[347]\d{8}|256[347]\d{8})$/.test(cleanPhone); const validNames=!!firstName.trim()&&!!lastName.trim();
  const cats=["All",...new Set(items.map(i=>i.category))];
  const unavailable=items.filter(i=>(qty[i.id]||0)>0&&i.sold_out);
  const chosen=items.filter(i=>(qty[i.id]||0)>0&&!i.sold_out), count=chosen.reduce((s,i)=>s+qty[i.id],0), total=chosen.reduce((s,i)=>s+qty[i.id]*i.price,0);
