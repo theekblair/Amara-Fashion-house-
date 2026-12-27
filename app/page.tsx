@@ -1,125 +1,34 @@
 "use client";
-
-import { useMemo, useState } from "react";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, Menu, Plus, Search, ShoppingBag, X } from "lucide-react";
-
-type Product = {
-  id: number;
-  name: string;
-  category: string;
-  price: number | null;
-  note: string;
-  image: string;
-};
-
-const products: Product[] = [
-  { id: 1, name: "Dress 01", category: "Dresses", price: null, note: "Available at Amara.", image: "/images/Dress1%20.jpg" },
-  { id: 2, name: "Dress 02", category: "Dresses", price: null, note: "Available at Amara.", image: "/images/Dress%202.jpg" },
-  { id: 3, name: "Dress 03", category: "Dresses", price: null, note: "Available at Amara.", image: "/images/Dress%203.jpg" },
-  { id: 4, name: "Dress 04", category: "Dresses", price: null, note: "Available at Amara.", image: "/images/Dress%204.jpg" },
-  { id: 5, name: "Dress 05", category: "Dresses", price: null, note: "Available at Amara.", image: "/images/Dress%205.jpg" },
-  { id: 6, name: "Dress 06", category: "Dresses", price: null, note: "Available at Amara.", image: "/images/Dress%206.jpg" },
-  { id: 7, name: "Handbag 01", category: "Bags", price: null, note: "Available at Amara.", image: "/images/Hand%20bag%201.jpg" },
-  { id: 8, name: "Handbag 02", category: "Bags", price: null, note: "Available at Amara.", image: "/images/Handbag%202.jpg" },
-  { id: 9, name: "Handbag 03", category: "Bags", price: null, note: "Available at Amara.", image: "/images/Handbag%203.jpg" },
-  { id: 10, name: "Handbag 04", category: "Bags", price: null, note: "Available at Amara.", image: "/images/Handbag4.jpg" },
-  { id: 11, name: "Handbag 05", category: "Bags", price: null, note: "Available at Amara.", image: "/images/Handbag%205.jpg" },
-  { id: 12, name: "Watch 01", category: "Watches", price: null, note: "Available at Amara.", image: "/images/Watch1.jpg" },
-  { id: 13, name: "Watch 02", category: "Watches", price: null, note: "Available at Amara.", image: "/images/Watch%202.jpg" },
-  { id: 14, name: "Watch 03", category: "Watches", price: null, note: "Available at Amara.", image: "/images/Watch%203.jpg" },
-  { id: 15, name: "Watch 04", category: "Watches", price: null, note: "Available at Amara.", image: "/images/Watch%205.jpg" },
-  { id: 16, name: "Watch 05", category: "Watches", price: null, note: "Available at Amara.", image: "/images/Watch%206.jpg" },
-  { id: 17, name: "Watch 06", category: "Watches", price: null, note: "Available at Amara.", image: "/images/Watch%207.jpg" }
+import {useState,useEffect} from "react";
+import {QRCodeSVG} from "qrcode.react";
+const items=[
+{id:1,name:"Chicken Burger & Fries",cat:"Burgers",price:22000,desc:"Crispy chicken, fresh slaw and golden fries.",img:"photo-1568901346375-23c9450c58cd"},
+{id:2,name:"Grilled Chicken & Chips",cat:"Grill",price:28000,desc:"Chargrilled chicken with crispy chips.",img:"photo-1532550907401-a500c9a57430"},
+{id:3,name:"Pepperoni Pizza",cat:"Pizza",price:35000,desc:"Mozzarella, tomato and pepperoni.",img:"photo-1628840042765-356cda07504e"},
+{id:4,name:"Matooke & Beef",cat:"Local",price:18000,desc:"Steamed matooke with rich beef stew.",img:"photo-1547592180-85f173990554"},
+{id:5,name:"Passion Fruit Juice",cat:"Drinks",price:5000,desc:"Freshly blended tropical juice.",img:"photo-1544145945-f90425340c7e"}
 ];
-
-const categories = ["All pieces", "Dresses", "Bags", "Watches"];
-const money = (amount: number | null) => amount === null ? "Ask for price" : "UGX " + amount.toLocaleString("en-UG");
-
-export default function Home() {
-  const [activeCategory, setActiveCategory] = useState("All pieces");
-  const [query, setQuery] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [bagOpen, setBagOpen] = useState(false);
-  const [mobileMenu, setMobileMenu] = useState(false);
-  const [bag, setBag] = useState<number[]>([]);
-
-  const visibleProducts = useMemo(() => products.filter((product) => {
-    const categoryMatch = activeCategory === "All pieces" || product.category === activeCategory;
-    const queryMatch = (product.name + " " + product.category).toLowerCase().includes(query.toLowerCase());
-    return categoryMatch && queryMatch;
-  }), [activeCategory, query]);
-
-  const bagItems = bag.map((id) => products.find((product) => product.id === id)).filter(Boolean) as Product[];
-  const total = bagItems.reduce((sum, item) => sum + (item.price ?? 0), 0);
-
-  function addToBag(id: number) {
-    setBag((current) => [...current, id]);
-  }
-
-  function checkout() {
-    const lines = bagItems.map((item) => `• ${item.name} — please confirm price`).join("%0A");
-    const message = encodeURIComponent(`Hello Amara Fashion House, I'd like to enquire about:%0A${lines}%0A%0APlease confirm prices, availability and delivery.`);
-    window.open(`https://wa.me/256700000000?text=${message}`, "_blank", "noopener,noreferrer");
-  }
-
-  return (
-    <main>
-      <header className="header">
-        <a className="wordmark" href="#" aria-label="Amara Fashion House home">amara<span>.</span></a>
-        <nav className={mobileMenu ? "nav nav-open" : "nav"}>
-          <a href="#collection" onClick={() => setMobileMenu(false)}>Collection</a>
-          <a href="#visit" onClick={() => setMobileMenu(false)}>Visit us</a>
-        </nav>
-        <div className="header-actions">
-          <button className="icon-button search-toggle" aria-label="Search" onClick={() => setSearchOpen(!searchOpen)}><Search size={18} strokeWidth={1.6} /></button>
-          <button className="bag-button" onClick={() => setBagOpen(true)}><ShoppingBag size={17} strokeWidth={1.6} /><span>Bag</span><i>{bag.length}</i></button>
-          <button className="icon-button menu-toggle" aria-label="Open menu" onClick={() => setMobileMenu(!mobileMenu)}>{mobileMenu ? <X size={20} /> : <Menu size={20} />}</button>
-        </div>
-      </header>
-
-      {searchOpen && <div className="search-panel"><Search size={17} /><input autoFocus placeholder="Search the collection" value={query} onChange={(event) => { setQuery(event.target.value); setActiveCategory("All pieces"); }} /><button onClick={() => { setQuery(""); setSearchOpen(false); }} aria-label="Close search"><X size={17} /></button></div>}
-
-      <section className="hero hero-full">
-        <img className="hero-background" src="/images/Hero.jpg" alt="" />
-        <div className="hero-shade" />
-        <div className="hero-title-wrap">
-          <h1>AMARA’S<br />FASHION HOUSE</h1>
-          <a className="hero-shop" href="#collection">Shop collection <ArrowDownRight size={18} /></a>
-        </div>
-      </section>
-
-      <section className="collection section" id="collection">
-        <div className="section-heading">
-          <div><p className="eyebrow">AMARA / 02</p><h2>The <em>collection.</em></h2></div>
-        </div>
-        <div className="filters">
-          <div className="filter-list">{categories.map((category) => <button key={category} className={activeCategory === category ? "filter active" : "filter"} onClick={() => setActiveCategory(category)}>{category}</button>)}</div>
-          <span className="result-count">{visibleProducts.length.toString().padStart(2, "0")} PIECES</span>
-        </div>
-        <div className="product-grid">
-          {visibleProducts.map((product, index) => (
-            <article className="product-card" key={product.id}>
-              <div className={`product-image product-tone-${index % 4}`}>
-                <img src={product.image} alt={product.name} loading="lazy" />
-                <span className="image-label">AMARA / {String(product.id).padStart(2, "0")}</span>
-                <button className="quick-add" onClick={() => addToBag(product.id)} aria-label={`Add ${product.name} to bag`}><Plus size={18} strokeWidth={1.5} /></button>
-              </div>
-              <div className="product-meta"><div><h3>{product.name}</h3></div><span className="price">{money(product.price)}</span></div>
-            </article>
-          ))}
-          {visibleProducts.length === 0 && <div className="empty-state">No pieces found. Try another search.</div>}
-        </div>
-        <div className="collection-end"><span>AMARA / NTINDA</span><a href="https://wa.me/256700000000" target="_blank" rel="noreferrer">Enquire <ArrowUpRight size={15} /></a></div>
-      </section>
-
-      <footer id="visit">
-        <div className="footer-main"><div><a className="wordmark footer-logo" href="#">amara<span>.</span></a></div><div className="footer-links"><div><span className="eyebrow">FIND US</span><p>Ntinda, Kampala<br />Uganda</p></div><div><span className="eyebrow">SAY HELLO</span><a href="https://wa.me/256700000000" target="_blank" rel="noreferrer">WhatsApp <ArrowUpRight size={13} /></a><a href="https://instagram.com/" target="_blank" rel="noreferrer">Instagram <ArrowUpRight size={13} /></a></div></div></div>
-        <div className="footer-bottom"><span>© 2026 AMARA FASHION HOUSE</span><span>MADE WITH INTENTION.</span><a href="#top" onClick={(event) => { event.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }}>BACK TO TOP ↑</a></div>
-      </footer>
-
-      {bagOpen && <div className="overlay" onClick={() => setBagOpen(false)}><aside className="bag-drawer" onClick={(event) => event.stopPropagation()}><div className="drawer-head"><div><p className="eyebrow">YOUR SELECTION</p><h2>Your bag <span>({bag.length})</span></h2></div><button className="icon-button" onClick={() => setBagOpen(false)} aria-label="Close bag"><X /></button></div>
-        {bagItems.length === 0 ? <div className="bag-empty"><ShoppingBag size={28} strokeWidth={1.2} /><p>Your bag is empty.</p><button className="text-link" onClick={() => setBagOpen(false)}>Explore the collection <ArrowRight size={15} /></button></div> : <><div className="bag-lines">{bagItems.map((item, index) => <div className="bag-line" key={`${item.id}-${index}`}><div><h3>{item.name}</h3><span>{money(item.price)}</span></div><button onClick={() => setBag((current) => { const next = [...current]; next.splice(index, 1); return next; })}>Remove</button></div>)}</div><div className="bag-total"><span>Price</span><strong>Confirmed on WhatsApp</strong></div><button className="checkout-button" onClick={checkout}>Continue on WhatsApp <ArrowUpRight size={17} /></button></>}
-      </aside></div>}
-    </main>
-  );
+const cats=["All","Burgers","Grill","Pizza","Local","Drinks"];
+const money=(n:number)=>"UGX "+n.toLocaleString("en-UG");
+export default function Home(){
+ const [cat,setCat]=useState("All"),[qty,setQty]=useState<Record<number,number>>({}),[cart,setCart]=useState(false),[notes,setNotes]=useState(""),[mode,setMode]=useState("Pickup"),[zone,setZone]=useState(""),[qr,setQr]=useState(false),[url,setUrl]=useState("");
+ useEffect(()=>setUrl(window.location.origin),[]);
+ const chosen=items.filter(i=>(qty[i.id]||0)>0), count=chosen.reduce((s,i)=>s+qty[i.id],0), total=chosen.reduce((s,i)=>s+qty[i.id]*i.price,0);
+ const change=(id:number,n:number)=>setQty(old=>({...old,[id]:Math.max(0,Math.min(99,(old[id]||0)+n))}));
+ const message="Hello Ember Kitchen! I'd like to order:\n"+chosen.map(i=>qty[i.id]+" × "+i.name+" — "+money(qty[i.id]*i.price)).join("\n")+"\n\nSubtotal: "+money(total)+"\nMethod: "+mode+(mode==="Delivery"?"\nArea: "+zone+"\nDelivery fee to be confirmed.":"")+"\nNotes: "+(notes||"None");
+ return <><header><div className="brand"><span className="mark">E</span><div>EMBER <small>KITCHEN</small></div></div><button className="outline" onClick={()=>setQr(true)}>QR code</button></header>
+ <main><section className="hero"><div className="heroText"><span className="eyebrow">KAMPALA · FRESH FROM THE KITCHEN</span><h1>Good food.<br/>One tap away.</h1><p>Explore our menu and order on WhatsApp.</p></div></section>
+ <section className="menu"><div className="heading"><div><span className="eyebrow">FRESHLY MADE</span><h2>Our menu</h2></div></div>
+ <nav>{cats.map(c=><button key={c} className={cat===c?"active":""} onClick={()=>setCat(c)}>{c}</button>)}</nav>
+ <div className="items">{items.filter(i=>cat==="All"||i.cat===cat).map(i=><article key={i.id}><img src={"https://images.unsplash.com/"+i.img+"?auto=format&fit=crop&w=900&q=85"} alt={i.name}/><div className="info"><span className="eyebrow">{i.cat}</span><h3>{i.name}</h3><p>{i.desc}</p><div className="price"><strong>{money(i.price)}</strong><button aria-label={"Add "+i.name} onClick={()=>change(i.id,1)}>+ Add</button></div></div></article>)}</div></section></main>
+ {count>0&&!cart&&<button className="basket" onClick={()=>setCart(true)}><span>Basket · {count}</span><strong>{money(total)} →</strong></button>}
+ {cart&&<div className="overlay" onClick={()=>setCart(false)}><section className="sheet" onClick={e=>e.stopPropagation()}><div className="heading"><h2>Your basket</h2><button className="outline" onClick={()=>setCart(false)}>Close</button></div>
+ {chosen.map(i=><div className="line" key={i.id}><div><b>{i.name}</b><small>{money(i.price*qty[i.id])}</small></div><div className="step"><button onClick={()=>change(i.id,-1)}>−</button>{qty[i.id]}<button onClick={()=>change(i.id,1)}>+</button></div></div>)}
+ <label>Order type</label><div className="choices">{["Pickup","Delivery"].map(m=><button key={m} className={mode===m?"active":""} onClick={()=>setMode(m)}>{m}</button>)}</div>
+ {mode==="Delivery"&&<><label htmlFor="zone">Delivery area</label><input id="zone" value={zone} onChange={e=>setZone(e.target.value)} placeholder="e.g. Ntinda"/><small>Delivery fee confirmed by the restaurant.</small></>}
+ <label htmlFor="notes">Special instructions</label><textarea id="notes" value={notes} onChange={e=>setNotes(e.target.value)} placeholder="e.g. No onions" maxLength={500}/>
+ <div className="line"><b>Subtotal</b><strong>{money(total)}</strong></div>
+ <form action="/order" method="POST"><input type="hidden" name="message" value={message}/><button className="send" disabled={!count||(mode==="Delivery"&&!zone.trim())}>Send order to WhatsApp →</button></form><small>Review and press Send in WhatsApp to place your order.</small></section></div>}
+ {qr&&<div className="overlay" onClick={()=>setQr(false)}><section className="sheet qr" onClick={e=>e.stopPropagation()}><div className="heading"><h2>Menu QR code</h2><button className="outline" onClick={()=>setQr(false)}>Close</button></div>{url&&<QRCodeSVG value={url} size={220}/>}<p>Scan to open this menu.</p><button className="outline" onClick={()=>window.print()}>Print QR</button></section></div>}
+ </>;
 }
