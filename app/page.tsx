@@ -6,10 +6,6 @@ const money=(n:number)=>"UGX "+n.toLocaleString("en-UG");
 export default function Home(){
  const [items,setItems]=useState<MenuItem[]>([]),[menuError,setMenuError]=useState(""),[loaded,setLoaded]=useState(false);
  const [itemNotes,setItemNotes]=useState<Record<number,string>>({});
- useEffect(()=>{try{const saved=localStorage.getItem("ember-cart-v1");if(saved){const d=JSON.parse(saved);if(d.qty&&typeof d.qty==="object")setQty(d.qty);if(d.notes&&typeof d.notes==="object")setItemNotes(d.notes);}}catch{}setLoaded(true);},[]);
- useEffect(()=>{if(loaded){try{localStorage.setItem("ember-cart-v1",JSON.stringify({qty,notes:itemNotes}));}catch{}}},[loaded,qty,itemNotes]);
- useEffect(()=>{let alive=true;const refresh=async()=>{try{const r=await fetch("/api/menu",{cache:"no-store"});if(!r.ok)throw new Error();const d=await r.json();if(alive){setItems(d);setMenuError("");}}catch{if(alive)setMenuError("Menu unavailable. Retrying…");}};refresh();const t=setInterval(refresh,5000);return()=>{alive=false;clearInterval(t);};},[]);
-
  const [name,setName]=useState(""),[phone,setPhone]=useState(""),[receipt,setReceipt]=useState<{id:string,token:string,mode:string}|null>(null);
  const [tracking,setTracking]=useState(false),[ref,setRef]=useState(""),[trackResult,setTrackResult]=useState<{status:string,fulfillment:string,token:string|null,prep_minutes:number|null,prep_ends_at:string|null}|null>(null),[trackError,setTrackError]=useState("");
  const lookup=async(id:string)=>{setTrackError("");setTrackResult(null);try{const r=await fetch("/api/orders/track",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:id.trim()})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Not found");setTrackResult(d);}catch(e){setTrackError(e instanceof Error?e.message:"Unable to track");}};
@@ -17,6 +13,10 @@ export default function Home(){
  const [now,setNow]=useState(Date.now()); useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t);},[]);
  const [busy,setBusy]=useState(false),[error,setError]=useState("");
  const [cat,setCat]=useState("All"),[qty,setQty]=useState<Record<number,number>>({}),[cart,setCart]=useState(false),[notes,setNotes]=useState(""),[mode,setMode]=useState("Pickup"),[zone,setZone]=useState(""),[qr,setQr]=useState(false),[url,setUrl]=useState("");
+ useEffect(()=>{try{const saved=localStorage.getItem("ember-cart-v1");if(saved){const d=JSON.parse(saved);if(d.qty&&typeof d.qty==="object")setQty(d.qty);if(d.notes&&typeof d.notes==="object")setItemNotes(d.notes);}}catch{}setLoaded(true);},[]);
+ useEffect(()=>{if(loaded){try{localStorage.setItem("ember-cart-v1",JSON.stringify({qty,notes:itemNotes}));}catch{}}},[loaded,qty,itemNotes]);
+ useEffect(()=>{let alive=true;const refresh=async()=>{try{const r=await fetch("/api/menu",{cache:"no-store"});if(!r.ok)throw new Error();const d=await r.json();if(alive){setItems(d);setMenuError("");}}catch{if(alive)setMenuError("Menu unavailable. Retrying…");}};refresh();const t=setInterval(refresh,5000);return()=>{alive=false;clearInterval(t);};},[]);
+
  useEffect(()=>setUrl(window.location.origin),[]);
  const cats=["All",...new Set(items.map(i=>i.category))];
  const unavailable=items.filter(i=>(qty[i.id]||0)>0&&i.sold_out);
