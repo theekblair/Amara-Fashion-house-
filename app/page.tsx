@@ -14,7 +14,7 @@ export default function Home(){
  const [name,setName]=useState(""),[phone,setPhone]=useState(""),[receipt,setReceipt]=useState<{id:string,token:string,mode:string}|null>(null);
  const [tracking,setTracking]=useState(false),[ref,setRef]=useState(""),[trackResult,setTrackResult]=useState<{status:string,fulfillment:string,driver_lat:number|null,driver_lng:number|null}|null>(null),[trackError,setTrackError]=useState("");
  const lookup=async(id:string)=>{setTrackError("");setTrackResult(null);try{const r=await fetch("/api/orders/track",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:id.trim()})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Not found");setTrackResult(d);}catch(e){setTrackError(e instanceof Error?e.message:"Unable to track");}};
- useEffect(()=>{if(!tracking||!trackResult)return;const timer=setInterval(()=>{lookup(ref);},15000);return()=>clearInterval(timer);},[tracking,ref,trackResult]);
+ useEffect(()=>{if(!tracking||!ref)return;const timer=setInterval(()=>{lookup(ref);},15000);return()=>clearInterval(timer);},[tracking,ref]);
  const [busy,setBusy]=useState(false),[error,setError]=useState("");
  const [cat,setCat]=useState("All"),[qty,setQty]=useState<Record<number,number>>({}),[cart,setCart]=useState(false),[notes,setNotes]=useState(""),[mode,setMode]=useState("Pickup"),[zone,setZone]=useState(""),[qr,setQr]=useState(false),[url,setUrl]=useState("");
  useEffect(()=>setUrl(window.location.origin),[]);
