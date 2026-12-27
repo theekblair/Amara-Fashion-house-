@@ -18,7 +18,7 @@ export default function Home(){
  const [busy,setBusy]=useState(false),[error,setError]=useState("");
  const [cat,setCat]=useState("All"),[qty,setQty]=useState<Record<number,number>>({}),[cart,setCart]=useState(false),[notes,setNotes]=useState(""),[mode,setMode]=useState("Pickup"),[zone,setZone]=useState(""),[qr,setQr]=useState(false),[url,setUrl]=useState("");
  useEffect(()=>setUrl(window.location.origin),[]);
- const cats=["All",...Array.from(new Set(items.map(i=>i.category))];
+ const cats=["All",...new Set(items.map(i=>i.category))];
  const unavailable=items.filter(i=>(qty[i.id]||0)>0&&i.sold_out);
  const chosen=items.filter(i=>(qty[i.id]||0)>0&&!i.sold_out), count=chosen.reduce((s,i)=>s+qty[i.id],0), total=chosen.reduce((s,i)=>s+qty[i.id]*i.price,0);
  const change=(id:number,n:number)=>{if(n>0&&items.find(i=>i.id===id)?.sold_out)return;setQty(old=>({...old,[id]:Math.max(0,Math.min(99,(old[id]||0)+n))}));};
