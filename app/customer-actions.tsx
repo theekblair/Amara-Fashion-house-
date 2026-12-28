@@ -1,6 +1,6 @@
 "use client";
 import {useState} from "react";
-export default function CustomerActions({id,status,onChange,onReorder,fulfillment,verifiedPhone}:{id:string,status:string,onChange:()=>void,onReorder:(items:{id:number,qty:number}[],notes:string)=>void,fulfillment?:string,verifiedPhone?:string}){
+export default function CustomerActions({id,status,onChange,onReorder,fulfillment,verifiedPhone,confirmOnly}:{id:string,status:string,onChange:()=>void,onReorder:(items:{id:number,qty:number}[],notes:string)=>void,fulfillment?:string,verifiedPhone?:string,confirmOnly?:boolean}){
  const [phone,P]=useState(""),[message,M]=useState(""),[busy,B]=useState(false),[confirm,C]=useState(false);
  async function act(action:string,rating?:number){
  let p=(verifiedPhone||phone).replace(/[ ()-]/g,"");if(p.startsWith("0"))p="+256"+p.slice(1);else if(p.startsWith("256"))p="+"+p;
@@ -16,7 +16,7 @@ export default function CustomerActions({id,status,onChange,onReorder,fulfillmen
  return <section className="order-controls"><h3>Order actions</h3>{!verifiedPhone&&<label>Phone used for this order<input type="tel" value={phone} onChange={e=>P(e.target.value)} placeholder="07XXXXXXXX"/></label>}
  {(status==="ready"&&fulfillment==="pickup"||status==="dispatched"&&fulfillment==="delivery")&&<button disabled={busy} onClick={()=>act("confirm_received")}>Confirm I received my order</button>}
  {status==="pending"&&<>{confirm?<><p>Cancel this order?</p><button disabled={busy} onClick={()=>act("cancel")}>Confirm cancellation</button><button onClick={()=>C(false)}>Keep order</button></>:<button disabled={busy} onClick={()=>C(true)}>Cancel order</button>}</>}
- <button disabled={busy} onClick={()=>act("reorder")}>Reorder</button>
+ {!confirmOnly&&<button disabled={busy} onClick={()=>act("reorder")}>Reorder</button>}
  {["collected","delivered"].includes(status)&&<><p>Rate your order</p><div className="choices">{[1,2,3,4,5].map(n=><button key={n} disabled={busy} aria-label={n+" stars"} onClick={()=>act("rate",n)}>{n} ★</button>)}</div></>}
  {message&&<p role="status">{message}</p>}</section>;
 }
