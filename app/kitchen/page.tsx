@@ -4,7 +4,7 @@ type Order={id:string;customer_name:string;contact_phone:string;prep_ends_at:str
 const money=(n:number)=>"UGX "+n.toLocaleString("en-UG");
 export default function Kitchen(){
  const [email,E]=useState(""),[password,P]=useState(""),[token,T]=useState(""),[orders,O]=useState<Order[]>([]),[error,X]=useState(""),[codes,C]=useState<Record<string,string>>({}),[notice,N]=useState(""),[fees,F]=useState<Record<string,string>>({}),[minutes,M]=useState<Record<string,number>>({}),[filter,V]=useState("All"),[busy,B]=useState(false),[pushStatus,PS]=useState("");
- const seen=useRef<Set<string>|null>(null),audio=useRef<AudioContext|null>(null);
+ const seen=useRef<Set<string>|null>(null);
  const pending=orders.filter(o=>o.status==="pending").length;
  const bell=useRef<HTMLAudioElement|null>(null);
  const [soundBlocked,setSoundBlocked]=useState(false);
@@ -17,12 +17,7 @@ export default function Kitchen(){
  useEffect(()=>{if(!token)return;refresh();const timer=setInterval(refresh,5000);return()=>clearInterval(timer);},[token,refresh]);
  useEffect(()=>{if("serviceWorker" in navigator){void navigator.serviceWorker.register("/kitchen-sw.js",{scope:"/kitchen"}).catch(()=>{});}},[]);
  useEffect(()=>()=>{audio.current?.close();},[]);
- const pendingCount=orders.filter(o=>o.status==="pending").length;
- useEffect(()=>{
-  if(!token||!pendingCount)return;
-  const ring=()=>{const a=audio.current;if(!a||a.state!=="running")return;for(let i=0;i<3;i++){const t=a.currentTime+i*.32,osc=a.createOscillator(),g=a.createGain();osc.type="sine";osc.frequency.value=i===1?880:660;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.25);osc.connect(g);g.connect(a.destination);osc.start(t);osc.stop(t+.26);}};
-  ring();const timer=setInterval(ring,1800);return()=>clearInterval(timer);
- },[token,pendingCount]);
+ const pendingCount=pending;
  async function enableNotifications(){
   PS("Setting up notifications…");X("");
   try{
@@ -39,9 +34,9 @@ export default function Kitchen(){
    PS("Notifications enabled on this device.");
   }catch(e){PS("");X(e instanceof Error?e.message:"Could not enable notifications.");}
  }
- async function login(e:React.FormEvent){e.preventDefault();try{if(!audio.current)audio.current=new AudioContext();void audio.current.resume().catch(()=>{});const a=bell.current;if(a){a.muted=true;void a.play().then(()=>{a.pause();a.currentTime=0;a.muted=false;}).catch(()=>{a.muted=false;});}}catch{} B(true);try{const d=await call("login",{email,password},"");T(d.token);P("");X("");}catch(e){X(e instanceof Error?e.message:"Login failed");}finally{B(false);}}
+ async function login(e:React.FormEvent){e.preventDefault();try{const a=bell.current;if(a){a.muted=true;void a.play().then(()=>{a.pause();a.currentTime=0;a.muted=false;}).catch(()=>{a.muted=false;});}}catch{} B(true);try{const d=await call("login",{email,password},"");T(d.token);P("");X("");}catch(e){X(e instanceof Error?e.message:"Login failed");}finally{B(false);}}
  async function run(action:string,extra:object){B(true);try{const d=await call(action,extra);if(!d.data)throw Error("Action could not be completed");await refresh();}catch(e){X(e instanceof Error?e.message:"Action failed");}finally{B(false);}}
- function signout(){T("");O([]);seen.current=null;audio.current?.close();audio.current=null;N("");X("");}
+ function signout(){T("");O([]);seen.current=null;N("");X("");}
  const groups=["All","Pending","Preparing","Ready","Dispatched","Completed"];
  const matches=(o:Order,g:string)=>g==="All"||o.status===(g==="Completed"?(o.fulfillment==="pickup"?"collected":"delivered"):g.toLowerCase());
  const shown=orders.filter(o=>matches(o,filter));
