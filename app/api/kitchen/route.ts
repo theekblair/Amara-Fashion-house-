@@ -1,13 +1,23 @@
 import {NextResponse} from "next/server";
+const cookieOptions={httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax" as const,path:"/api/kitchen",maxAge:60*60*24*30};
 export async function POST(req:Request){
  try{
  const b=await req.json(),url=process.env.SUPABASE_URL,key=process.env.SUPABASE_PUBLISHABLE_KEY;
  if(!url||!key)return NextResponse.json({error:"Unavailable"},{status:503});
+ if(b.action==="logout"){const res=NextResponse.json({ok:true});res.cookies.set("ember_session","",{...cookieOptions,maxAge:0});return res;}
+ if(b.action==="restore"){
+ const cookie=req.headers.get("cookie")?.split(";").map(x=>x.trim()).find(x=>x.startsWith("ember_session="))?.slice("ember_session=".length);
+ if(!cookie)return NextResponse.json({error:"Sign in required"},{status:401});
+ const r=await fetch(url+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:key,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:decodeURIComponent(cookie)}),cache:"no-store"});
+ if(!r.ok){const res=NextResponse.json({error:"Sign in required"},{status:401});res.cookies.set("ember_session","",{...cookieOptions,maxAge:0});return res;}
+ const d=await r.json();if(d.user?.app_metadata?.ember_staff!==true)return NextResponse.json({error:"Staff access required"},{status:403});
+ const res=NextResponse.json({token:d.access_token},{headers:{"Cache-Control":"no-store"}});res.cookies.set("ember_session",d.refresh_token,cookieOptions);return res;
+ }
  if(b.action==="login"){
  const r=await fetch(url+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:key,"Content-Type":"application/json"},body:JSON.stringify({email:b.email,password:b.password}),cache:"no-store"});
  if(!r.ok)return NextResponse.json({error:"Invalid login"},{status:401});
  const d=await r.json(); if(d.user?.app_metadata?.ember_staff!==true)return NextResponse.json({error:"Staff access required"},{status:403});
- return NextResponse.json({token:d.access_token},{headers:{"Cache-Control":"no-store"}});
+ const res=NextResponse.json({token:d.access_token},{headers:{"Cache-Control":"no-store"}});res.cookies.set("ember_session",d.refresh_token,cookieOptions);return res;
  }
  const token=req.headers.get("authorization");if(!token)return NextResponse.json({error:"Sign in required"},{status:401});
  let fn="",args={};
