@@ -200,3 +200,38 @@ header .choices .outline {
   .menu .items { gap:8px; }
   .menu .items .info { padding:9px; }
 }
+
+/* Kitchen dashboard controls — prevent cramped mobile buttons */
+.kitchen-settings {
+  width:100%; max-width:none; margin:0 0 22px; padding:22px;
+  background:var(--surface); border:1px solid var(--line); border-radius:20px;
+  box-shadow:0 8px 24px rgba(30,45,31,.06); min-width:0;
+}
+.kitchen-settings h3 { margin:0 0 12px; }
+.kitchen-settings h3:not(:first-child) { margin-top:24px; }
+.kitchen-settings > p { margin:8px 0 14px; }
+.kitchen-settings > .send { width:auto; min-height:46px; max-width:100%; margin:4px 0 18px; padding:12px 18px; white-space:normal; }
+.kitchen-settings .line {
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  flex-wrap:wrap; padding:13px 0; border-bottom:1px solid var(--line);
+}
+.kitchen-settings .line > div { min-width:0; flex:1 1 150px; }
+.kitchen-settings .line button { flex:0 1 auto; min-height:42px; padding:10px 14px; white-space:normal; }
+.kitchen button { min-height:42px; max-width:100%; line-height:1.25; white-space:normal; touch-action:manipulation; }
+.kitchen .order-controls button { width:100%; min-height:46px; padding:12px 16px; border-radius:12px; }
+.kitchen .kitchen-stats button { min-height:76px; }
+.kitchen .kitchen-filters { display:flex; flex-wrap:wrap; gap:8px; overflow:visible; }
+.kitchen .kitchen-filters button { flex:0 1 auto; min-height:42px; padding:10px 15px; }
+.kitchen .kitchen-actions button { min-height:44px; }
+.kitchen .kitchen-card { min-width:0; overflow-wrap:anywhere; }
+.kitchen .order-controls input, .kitchen .order-controls select { min-height:46px; }
+@media(max-width:600px) {
+  .kitchen-settings { padding:16px; border-radius:16px; }
+  .kitchen-settings > .send { width:100%; }
+  .kitchen-settings .line { align-items:stretch; gap:9px; }
+  .kitchen-settings .line button { width:100%; flex:1 1 100%; }
+  .kitchen .kitchen-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .kitchen .kitchen-stats button { min-height:72px; }
+  .kitchen .kitchen-filters button { flex:1 1 auto; }
+  .kitchen .order-controls button { min-height:48px; }
+}
