@@ -1,6 +1,6 @@
 "use client";
 import React,{useState,useEffect,useCallback,useRef} from "react";
-type Order={id:string;customer_name:string;contact_phone:string;prep_ends_at:string|null;fulfillment:string;address:string;items:{name:string;qty:number;price:number}[];notes:string;status:string;created_at:string;delivery_fee:number|null};
+type Order={id:string;customer_name:string;contact_phone:string;prep_ends_at:string|null;fulfillment:string;address:string;items:{name:string;qty:number;price:number}[];notes:string;status:string;created_at:string;delivery_fee:number|null;delivery_token?:string|null};
 const money=(n:number)=>"UGX "+n.toLocaleString("en-UG");
 export default function Kitchen(){
  const [email,E]=useState(""),[password,P]=useState(""),[token,T]=useState(""),[orders,O]=useState<Order[]>([]),[error,X]=useState(""),[codes,C]=useState<Record<string,string>>({}),[notice,N]=useState(""),[fees,F]=useState<Record<string,string>>({}),[minutes,M]=useState<Record<string,number>>({}),[sound,S]=useState(false),[filter,V]=useState("All"),[busy,B]=useState(false);
@@ -30,7 +30,7 @@ export default function Kitchen(){
  {o.status==="pending"&&Date.now()-new Date(o.created_at).getTime()>240000&&<p className="order-warning">Confirmation overdue</p>}
  <div className="order-items">{o.items.map((i,n)=><div key={n}><span>{i.qty} × {i.name}</span><strong>{money(i.qty*i.price)}</strong></div>)}</div>
  {o.notes&&<p className="order-notes"><b>Add-ons:</b> {o.notes}</p>}
- {o.fulfillment==="delivery"&&<p><b>Delivery area:</b> {o.address}</p>}
+ {o.fulfillment==="delivery"&&<><p><b>Delivery area:</b> {o.address}</p>{o.delivery_token&&<p><b>Delivery token:</b> <strong style={{fontSize:24,letterSpacing:3}}>{o.delivery_token}</strong></p>}</>}
  <p><b>Food subtotal:</b> {money(o.items.reduce((s,i)=>s+i.qty*i.price,0))}</p>
  <p><b>Total:</b> {o.fulfillment==="delivery"&&o.delivery_fee==null?"Awaiting delivery fee":money(o.items.reduce((s,i)=>s+i.qty*i.price,0)+(o.delivery_fee??0))}</p>
  {o.fulfillment==="delivery"&&!["delivered","collected","cancelled"].includes(o.status)&&<div className="order-controls"><label>Delivery fee (UGX)<input type="number" min="0" max="1000000" value={fees[o.id]??(o.delivery_fee==null?"":String(o.delivery_fee))} onChange={e=>F(old=>({...old,[o.id]:e.target.value}))}/></label><button disabled={busy} onClick={()=>{const raw=fees[o.id]??(o.delivery_fee==null?"":String(o.delivery_fee)),fee=Number(raw);if(!raw.trim()||!Number.isInteger(fee)||fee<0||fee>1000000){X("Enter a valid fee");return;}run("fee",{id:o.id,fee});}}>Save fee</button></div>}
