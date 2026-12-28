@@ -1,11 +1,11 @@
 "use client";
 import React,{useState,useEffect,useCallback,useRef} from "react";
 type MenuItem={id:number,name:string,category:string,price:number,sold_out:boolean};
-type Order={id:string;customer_name:string;contact_phone:string;prep_ends_at:string|null;fulfillment:string;address:string;items:{name:string;qty:number;price:number}[];notes:string;status:string;created_at:string;delivery_fee:number|null;delivery_token?:string|null;delay_reason?:string|null;rider_name?:string|null;rider_phone?:string|null;pickup_expires_at?:string|null};
+type Order={id:string;customer_name:string;contact_phone:string;prep_ends_at:string|null;fulfillment:string;address:string;items:{name:string;qty:number;price:number}[];notes:string;status:string;created_at:string;delivery_fee:number|null;delivery_token?:string|null;delay_reason?:string|null;rider_name?:string|null;rider_phone?:string|null;pickup_expires_at?:string|null;pickup_display_token?:string|null};
 const money=(n:number)=>"UGX "+n.toLocaleString("en-UG");
 const shortOrder=(id:string)=>"EMB-"+id.slice(-8).toUpperCase();
 export default function Kitchen(){
- const [email,E]=useState(""),[password,P]=useState(""),[token,T]=useState(""),[orders,O]=useState<Order[]>([]),[error,X]=useState(""),[codes,C]=useState<Record<string,string>>({}),[notice,N]=useState(""),[fees,F]=useState<Record<string,string>>({}),[minutes,M]=useState<Record<string,number>>({}),[filter,V]=useState("All"),[busy,B]=useState(false),[pushStatus,PS]=useState("");
+ const [email,E]=useState(""),[password,P]=useState(""),[token,T]=useState(""),[orders,O]=useState<Order[]>([]),[error,X]=useState(""),[notice,N]=useState(""),[fees,F]=useState<Record<string,string>>({}),[minutes,M]=useState<Record<string,number>>({}),[filter,V]=useState("All"),[busy,B]=useState(false),[pushStatus,PS]=useState("");
  const [declines,SD]=useState<Record<string,string>>({});
  const [menuItems,MI]=useState<MenuItem[]>([]),[restaurantOpen,RO]=useState(true),[controlsBusy,CB]=useState(false);
  const [riders,SR]=useState<Record<string,{name:string,phone:string}>>({});
@@ -93,7 +93,7 @@ export default function Kitchen(){
  
 
  {o.status==="dispatched"&&<button disabled={busy} onClick={()=>run("update",{id:o.id,status:"delivered"})}>Mark delivered</button>}
- {o.fulfillment==="pickup"&&o.status==="ready"&&<><label>Customer pickup token<input value={codes[o.id]||""} onChange={e=>C(old=>({...old,[o.id]:e.target.value.toUpperCase()}))}/></label><button disabled={busy} onClick={()=>run("collect",{id:o.id,token:codes[o.id]||""})}>Verify & collect</button></>}
+ {o.fulfillment==="pickup"&&o.status==="ready"&&<><p><b>Customer pickup token</b></p>{o.pickup_display_token?<><strong style={{fontSize:28,letterSpacing:4}}>{o.pickup_display_token}</strong><p>Compare this with the code shown by the customer before collecting.</p><button disabled={busy} onClick={()=>run("collect",{id:o.id,token:o.pickup_display_token})}>Verify & collect</button></>:<p>Code expired or unavailable. Generate a new pickup code.</p>}</>}
  </div></article>)}</div></>}
  </main>;
 }
