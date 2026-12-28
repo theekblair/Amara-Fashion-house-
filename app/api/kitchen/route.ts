@@ -9,7 +9,7 @@ export async function POST(req:Request){
  const cookie=req.headers.get("cookie")?.split(";").map(x=>x.trim()).find(x=>x.startsWith("ember_session="))?.slice("ember_session=".length);
  if(!cookie)return NextResponse.json({error:"Sign in required"},{status:401});
  const r=await fetch(url+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:key,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:decodeURIComponent(cookie)}),cache:"no-store"});
- if(!r.ok){const res=NextResponse.json({error:"Sign in required"},{status:401});res.cookies.set("ember_session","",{...cookieOptions,maxAge:0});return res;}
+ if(!r.ok){if(r.status!==400&&r.status!==401)return NextResponse.json({error:"Session temporarily unavailable"},{status:503});const res=NextResponse.json({error:"Sign in required"},{status:401});res.cookies.set("ember_session","",{...cookieOptions,maxAge:0});return res;}
  const d=await r.json();if(d.user?.app_metadata?.ember_staff!==true)return NextResponse.json({error:"Staff access required"},{status:403});
  const res=NextResponse.json({token:d.access_token},{headers:{"Cache-Control":"no-store"}});res.cookies.set("ember_session",d.refresh_token,cookieOptions);return res;
  }
