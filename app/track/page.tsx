@@ -23,7 +23,7 @@ export default function TrackPage(){
  const [error,setError]=useState("");
  const [busy,setBusy]=useState(false);
  const [now,setNow]=useState(Date.now());
- const normalizedPhone=phone.replace(/\\D/g,"").replace(/^0/,"256");
+ const normalizedPhone=phone.replace(/\D/g,"").replace(/^0/,"256");
  async function findOrder(e?:React.FormEvent){
   e?.preventDefault();setBusy(true);setError("");setOrder(null);
   try{
