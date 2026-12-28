@@ -2,7 +2,8 @@
 import React,{useState,useEffect,useCallback,useRef} from "react";
 type MenuItem={id:number,name:string,category:string,price:number,sold_out:boolean};
 type Order={id:string;customer_name:string;contact_phone:string;prep_ends_at:string|null;fulfillment:string;address:string;items:{name:string;qty:number;price:number}[];notes:string;status:string;created_at:string;delivery_fee:number|null;delivery_token?:string|null;delay_reason?:string|null;rider_name?:string|null;rider_phone?:string|null;pickup_expires_at?:string|null};
-const money=(n:number)=>"UGX "+n.toLocaleString("en-UG");\nconst shortOrder=(id:string)=>"EMB-"+id.slice(-8).toUpperCase();
+const money=(n:number)=>"UGX "+n.toLocaleString("en-UG");
+const shortOrder=(id:string)=>"EMB-"+id.slice(-8).toUpperCase();
 export default function Kitchen(){
  const [email,E]=useState(""),[password,P]=useState(""),[token,T]=useState(""),[orders,O]=useState<Order[]>([]),[error,X]=useState(""),[codes,C]=useState<Record<string,string>>({}),[notice,N]=useState(""),[fees,F]=useState<Record<string,string>>({}),[minutes,M]=useState<Record<string,number>>({}),[filter,V]=useState("All"),[busy,B]=useState(false),[pushStatus,PS]=useState("");
  const [declines,SD]=useState<Record<string,string>>({});
