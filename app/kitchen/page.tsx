@@ -3,13 +3,29 @@ import React,{useState,useEffect,useCallback,useRef} from "react";
 type Order={id:string;customer_name:string;contact_phone:string;prep_ends_at:string|null;fulfillment:string;address:string;items:{name:string;qty:number;price:number}[];notes:string;status:string;created_at:string;delivery_fee:number|null;delivery_token?:string|null};
 const money=(n:number)=>"UGX "+n.toLocaleString("en-UG");
 export default function Kitchen(){
- const [email,E]=useState(""),[password,P]=useState(""),[token,T]=useState(""),[orders,O]=useState<Order[]>([]),[error,X]=useState(""),[codes,C]=useState<Record<string,string>>({}),[notice,N]=useState(""),[fees,F]=useState<Record<string,string>>({}),[minutes,M]=useState<Record<string,number>>({}),[filter,V]=useState("All"),[busy,B]=useState(false);
+ const [email,E]=useState(""),[password,P]=useState(""),[token,T]=useState(""),[orders,O]=useState<Order[]>([]),[error,X]=useState(""),[codes,C]=useState<Record<string,string>>({}),[notice,N]=useState(""),[fees,F]=useState<Record<string,string>>({}),[minutes,M]=useState<Record<string,number>>({}),[filter,V]=useState("All"),[busy,B]=useState(false),[pushStatus,PS]=useState("");
  const seen=useRef<Set<string>|null>(null),audio=useRef<AudioContext|null>(null);
  const call=useCallback(async(action:string,extra:object={},t=token)=>{const r=await fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{})},body:JSON.stringify({action,...extra})});const d=await r.json();if(!r.ok)throw Error(d.error||"Request failed");return d;},[token]);
  const refresh=useCallback(async()=>{try{const d=await call("list");const list:Order[]=Array.isArray(d.data)?d.data:[];if(seen.current&&list.some(o=>o.status==="pending"&&!seen.current!.has(o.id))){N("New order waiting");if(audio.current&&audio.current.state==="running"){const a=audio.current,osc=a.createOscillator(),g=a.createGain();osc.connect(g);g.connect(a.destination);g.gain.value=.12;osc.frequency.value=740;osc.start();osc.stop(a.currentTime+.25);}}seen.current=new Set(list.map(o=>o.id));O(list);X("");}catch(e){X(e instanceof Error?e.message:"Unable to refresh");}},[call]);
  useEffect(()=>{if(!token)return;refresh();const timer=setInterval(refresh,5000);return()=>clearInterval(timer);},[token,refresh]);
  useEffect(()=>{if("serviceWorker" in navigator){void navigator.serviceWorker.register("/kitchen-sw.js",{scope:"/kitchen"}).catch(()=>{});}},[]);
  useEffect(()=>()=>{audio.current?.close();},[]);
+ async function enableNotifications(){
+  PS("Setting up notifications…");X("");
+  try{
+   if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))throw Error("This browser does not support push notifications.");
+   const permission=await Notification.requestPermission();
+   if(permission!=="granted")throw Error("Notifications were not allowed. Enable them in Chrome site settings.");
+   const keyRes=await fetch("/api/kitchen/push",{cache:"no-store"}),keyData=await keyRes.json();
+   if(!keyRes.ok||!keyData.publicKey)throw Error(keyData.error||"Push is not configured.");
+   const registration=await navigator.serviceWorker.ready;
+   let subscription=await registration.pushManager.getSubscription();
+   if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(keyData.publicKey.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-keyData.publicKey.length%4)%4)),c=>c.charCodeAt(0))});
+   const saved=await fetch("/api/kitchen/push",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(subscription.toJSON())});
+   const result=await saved.json();if(!saved.ok)throw Error(result.error||"Could not register this device.");
+   PS("Notifications enabled on this device.");
+  }catch(e){PS("");X(e instanceof Error?e.message:"Could not enable notifications.");}
+ }
  async function login(e:React.FormEvent){e.preventDefault();try{if(!audio.current)audio.current=new AudioContext();void audio.current.resume().catch(()=>{});}catch{} B(true);try{const d=await call("login",{email,password},"");T(d.token);P("");X("");}catch(e){X(e instanceof Error?e.message:"Login failed");}finally{B(false);}}
  async function run(action:string,extra:object){B(true);try{const d=await call(action,extra);if(!d.data)throw Error("Action could not be completed");await refresh();}catch(e){X(e instanceof Error?e.message:"Action failed");}finally{B(false);}}
  function signout(){T("");O([]);seen.current=null;audio.current?.close();audio.current=null;N("");X("");}
@@ -19,7 +35,7 @@ export default function Kitchen(){
  return <main className="kitchen"><div className="kitchen-top"><div className="brand"><span className="mark">E</span><div>EMBER <small>KITCHEN · STAFF</small></div></div></div>
  {!token?<section className="kitchen-login"><span className="eyebrow">STAFF AREA</span><h2>Kitchen sign in</h2><p>Sign in to manage incoming orders.</p><form onSubmit={login}><label htmlFor="staff-email">Email</label><input id="staff-email" type="email" required value={email} onChange={e=>E(e.target.value)}/><label htmlFor="staff-password">Password</label><input id="staff-password" type="password" required value={password} onChange={e=>P(e.target.value)}/><button className="send" disabled={busy}>{busy?"Signing in…":"Sign in"}</button></form>{error&&<p role="alert">{error}</p>}</section>:<>
  <div className="kitchen-heading"><div><span className="eyebrow">STAFF DASHBOARD</span><h2>Kitchen orders</h2><p>Orders refresh every 5 seconds.</p></div><div className="kitchen-actions"><button className="outline" onClick={signout}>Sign out</button></div></div>
- {error&&<p role="alert">{error}</p>}{notice&&<button className="send" onClick={()=>N("")}>{notice} · Dismiss</button>}
+ {error&&<p role="alert">{error}</p>}{notice&&<button className="send" onClick={()=>N("")}>{notice} · Dismiss</button>}<section className="kitchen-login" style={{marginBottom:20}}><h3>Order alerts</h3><p>Enable notifications once on this device to receive new-order alerts even when the kitchen page is closed.</p><button className="send" disabled={busy||pushStatus.startsWith("Setting")} onClick={enableNotifications}>{pushStatus==="Notifications enabled on this device."?"Notifications enabled":"Enable notifications on this device"}</button>{pushStatus&&<p role="status">{pushStatus}</p>}</section>
  <div className="kitchen-stats">{groups.slice(1).map(g=><button key={g} className={filter===g?"selected":""} onClick={()=>V(g)}><strong>{orders.filter(o=>matches(o,g)).length}</strong><span>{g}</span></button>)}</div>
  <nav className="kitchen-filters">{groups.map(g=><button key={g} className={filter===g?"active":""} onClick={()=>V(g)}>{g}</button>)}</nav>
  {!shown.length&&<p className="kitchen-empty">No orders in this view.</p>}
