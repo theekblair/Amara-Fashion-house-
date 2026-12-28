@@ -2,7 +2,7 @@
 import React,{useState,useEffect,useCallback,useRef} from "react";
 type MenuItem={id:number,name:string,category:string,price:number,sold_out:boolean};
 type Order={id:string;customer_name:string;contact_phone:string;prep_ends_at:string|null;fulfillment:string;address:string;items:{name:string;qty:number;price:number}[];notes:string;status:string;created_at:string;delivery_fee:number|null;delivery_token?:string|null;delay_reason?:string|null;rider_name?:string|null;rider_phone?:string|null;pickup_expires_at?:string|null};
-const money=(n:number)=>"UGX "+n.toLocaleString("en-UG");
+const money=(n:number)=>"UGX "+n.toLocaleString("en-UG");\nconst shortOrder=(id:string)=>"EMB-"+id.slice(-8).toUpperCase();
 export default function Kitchen(){
  const [email,E]=useState(""),[password,P]=useState(""),[token,T]=useState(""),[orders,O]=useState<Order[]>([]),[error,X]=useState(""),[codes,C]=useState<Record<string,string>>({}),[notice,N]=useState(""),[fees,F]=useState<Record<string,string>>({}),[minutes,M]=useState<Record<string,number>>({}),[filter,V]=useState("All"),[busy,B]=useState(false),[pushStatus,PS]=useState("");
  const [declines,SD]=useState<Record<string,string>>({});
@@ -60,7 +60,7 @@ export default function Kitchen(){
  {!shown.length&&<p className="kitchen-empty">No orders in this view.</p>}
  <div className="kitchen-grid">{shown.map(o=><article className="kitchen-card" key={o.id}>
  <div className="kitchen-card-head"><span className={"order-status status-"+o.status}>{o.status}</span><span>{o.fulfillment}</span></div>
- <h3>{o.customer_name}</h3><p className="order-meta">#{o.id} · {new Date(o.created_at).toLocaleString()}</p>
+ <h3>{o.customer_name}</h3><p className="order-meta">#{shortOrder(o.id)} · {new Date(o.created_at).toLocaleString()}</p>
  <p><a href={"tel:"+o.contact_phone}>{o.contact_phone}</a></p>
  {o.status==="pending"&&Date.now()-new Date(o.created_at).getTime()>240000&&<p className="order-warning">Confirmation overdue</p>}
  <div className="order-items">{o.items.map((i,n)=><div key={n}><span>{i.qty} × {i.name}</span><strong>{money(i.qty*i.price)}</strong></div>)}</div>
