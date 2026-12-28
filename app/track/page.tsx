@@ -4,7 +4,7 @@ import CustomerActions from "../customer-actions";
 
 type OrderItem={id?:number,name:string,qty:number,price:number};
 type Order={
- id:string; customer_name:string; contact_phone:string; status:string; fulfillment:string;
+ id:string; customer_confirmed_at?:string|null; customer_name:string; contact_phone:string; status:string; fulfillment:string;
  address:string|null; items:OrderItem[]; token:string|null; pickup_expires_at:string|null;
  rider_name:string|null; rider_phone:string|null; prep_minutes:number|null; prep_ends_at:string|null; delay_reason:string|null;
  delivery_fee:number|null; subtotal:number; total:number|null;
@@ -63,7 +63,7 @@ export default function TrackPage(){
     {order.status==="preparing"&&order.prep_ends_at&&<div className="track-estimate"><span>Estimated preparation time</span><strong>{Math.floor(Math.max(0,Math.ceil((Date.parse(order.prep_ends_at)-now)/1000))/60)}:{String(Math.max(0,Math.ceil((Date.parse(order.prep_ends_at)-now)/1000))%60).padStart(2,"0")}</strong><small>Estimate only — the kitchen will update your order when ready.</small></div>}
     {order.delay_reason&&!cancelled&&<p className="track-muted">Kitchen update: {order.delay_reason}</p>}
    </div>
-   {!cancelled&&!["collected","delivered"].includes(order.status)&&<CustomerActions id={order.id} status={order.status} fulfillment={order.fulfillment} verifiedPhone={order.contact_phone} confirmOnly onChange={()=>{void findOrder();}} onReorder={()=>window.location.assign("/")}/>}
+   {!cancelled&&<CustomerActions id={order.id} status={order.status} fulfillment={order.fulfillment} verifiedPhone={order.contact_phone} customerConfirmed={!!order.customer_confirmed_at} confirmOnly onChange={()=>{void findOrder();}} onReorder={()=>window.location.assign("/")}/>}
    <div className="track-details-grid"><article className="track-detail-card"><h3>Order summary</h3>{(order.items||[]).map((item,i)=><div className="track-item" key={i}><div><b>{item.qty} × {item.name||"Menu item"}</b></div><strong>{money(item.qty*item.price)}</strong></div>)}<div className="track-total"><span>Food subtotal</span><b>{money(order.subtotal)}</b></div>{order.fulfillment==="delivery"&&<div className="track-total"><span>Delivery fee</span><b>{order.delivery_fee==null?"To be confirmed":money(order.delivery_fee)}</b></div>}{order.total!=null&&<div className="track-grand"><span>Total</span><b>{money(order.total)}</b></div>}</article>
    <article className="track-detail-card"><h3>Customer & delivery</h3><p><small>Customer</small><b>{order.customer_name}</b></p><p><small>Phone</small><b>{order.contact_phone}</b></p><p><small>Order method</small><b>{order.fulfillment==="delivery"?"Delivery":"Pickup"}</b></p>{order.address&&<p><small>Delivery location</small><b>{order.address}</b></p>}{order.rider_name&&<p><small>Rider</small><b>{order.rider_name}</b>{order.rider_phone&&<a href={"tel:"+order.rider_phone}>Call rider: {order.rider_phone}</a>}</p>}</article></div>
    {order.token&&<div className="track-token"><span>{order.fulfillment==="delivery"?"DELIVERY CODE":"PICKUP CODE"}</span><strong>{order.token}</strong><small>Show this code to staff when collecting your order.</small></div>}
