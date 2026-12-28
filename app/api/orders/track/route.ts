@@ -4,8 +4,8 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const reference = typeof body.reference === "string" ? body.reference.trim().toUpperCase() : "";
-    const phone = typeof body.phone === "string" ? body.phone.replace(/\\D/g, "") : "";
-    if (!/^EMB-[A-F0-9]{8}$/.test(reference) || !/^256[347]\\d{8}$/.test(phone)) {
+    const phone = typeof body.phone === "string" ? body.phone.replace(/\D/g, "") : "";
+    if (!/^EMB-[A-F0-9]{8}$/.test(reference) || !/^256[347]\d{8}$/.test(phone)) {
       return NextResponse.json({ error: "Enter the receipt reference and the Ugandan phone number used at checkout." }, { status: 400 });
     }
     const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_PUBLISHABLE_KEY;
