@@ -21,7 +21,9 @@ export async function POST(req:Request){
  }
  const token=req.headers.get("authorization");if(!token)return NextResponse.json({error:"Sign in required"},{status:401});
  let fn="",args={};
- if(b.action==="accept"){fn="ember_accept";args={p_id:b.id,p_minutes:b.minutes};}
+ if(b.action==="soldout"){fn="ember_set_menu_sold_out";args={p_item_id:b.itemId,p_sold_out:b.soldOut};}
+ else if(b.action==="restaurant"){fn="ember_set_open";args={p_is_open:b.isOpen};}
+ else if(b.action==="accept"){fn="ember_accept";args={p_id:b.id,p_minutes:b.minutes};}
  else if(b.action==="decline"){fn="ember_decline";args={p_id:b.id,p_reason:b.reason};}
  else if(b.action==="delay"){fn="ember_add_delay";args={p_id:b.id,p_minutes:b.minutes,p_reason:b.reason};}
  else if(b.action==="fee"){fn="ember_set_delivery_fee";args={p_id:b.id,p_fee:b.fee};}
