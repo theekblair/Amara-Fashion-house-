@@ -235,3 +235,27 @@ header .choices .outline {
   .kitchen .kitchen-filters button { flex:1 1 auto; }
   .kitchen .order-controls button { min-height:48px; }
 }
+
+/* Consistent, readable storefront and tracking headers */
+.track-header {
+  position:relative; top:auto; z-index:auto; background:#fffefa;
+  color:#202820; padding:0 20px; height:72px; border:1px solid #e0e4d9;
+  border-radius:16px; margin:14px auto 0; box-shadow:0 4px 16px #2636290a;
+}
+.track-header .track-brand { color:#202820; gap:10px; }
+.track-header .track-brand small { color:#687565; }
+.track-header .track-back { background:#f2f4ed; color:#354033; border:1px solid #dce3d7; }
+.track-intro { margin:32px auto 24px; }
+body > div > header { background:#202820; color:#fffefa; }
+body > div > header .brand { color:#fffefa; }
+body > div > header .brand small { color:#d4ddcf; }
+body > div > header .choices { margin:0; align-items:center; }
+@media(max-width:650px) {
+  .track-header { height:64px; padding:0 12px; margin-top:10px; border-radius:14px; }
+  .track-header .track-brand { font-size:14px; letter-spacing:1px; }
+  .track-header .track-brand small { font-size:8px; letter-spacing:2px; }
+  .track-header .track-mark { width:36px; height:36px; border-radius:10px; }
+  .track-header .track-back { padding:9px 10px; font-size:12px; white-space:nowrap; }
+  .track-intro { margin:26px auto 20px; }
+  .track-intro h1 { font-size:clamp(34px,9vw,46px); }
+}
