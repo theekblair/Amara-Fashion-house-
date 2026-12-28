@@ -5,7 +5,7 @@ type OrderItem={id?:number,name:string,qty:number,price:number};
 type Order={
  id:string; customer_name:string; contact_phone:string; status:string; fulfillment:string;
  address:string|null; items:OrderItem[]; token:string|null; pickup_expires_at:string|null;
- rider_name:string|null; prep_minutes:number|null; prep_ends_at:string|null; delay_reason:string|null;
+ rider_name:string|null; rider_phone:string|null; prep_minutes:number|null; prep_ends_at:string|null; delay_reason:string|null;
  delivery_fee:number|null; subtotal:number; total:number|null;
 };
 const money=(n:number)=>"UGX "+Number(n||0).toLocaleString("en-UG");
@@ -63,7 +63,7 @@ export default function TrackPage(){
     {order.delay_reason&&!cancelled&&<p className="track-muted">Kitchen update: {order.delay_reason}</p>}
    </div>
    <div className="track-details-grid"><article className="track-detail-card"><h3>Order summary</h3>{(order.items||[]).map((item,i)=><div className="track-item" key={i}><div><b>{item.qty} × {item.name||"Menu item"}</b></div><strong>{money(item.qty*item.price)}</strong></div>)}<div className="track-total"><span>Food subtotal</span><b>{money(order.subtotal)}</b></div>{order.fulfillment==="delivery"&&<div className="track-total"><span>Delivery fee</span><b>{order.delivery_fee==null?"To be confirmed":money(order.delivery_fee)}</b></div>}{order.total!=null&&<div className="track-grand"><span>Total</span><b>{money(order.total)}</b></div>}</article>
-   <article className="track-detail-card"><h3>Customer & delivery</h3><p><small>Customer</small><b>{order.customer_name}</b></p><p><small>Phone</small><b>{order.contact_phone}</b></p><p><small>Order method</small><b>{order.fulfillment==="delivery"?"Delivery":"Pickup"}</b></p>{order.address&&<p><small>Delivery location</small><b>{order.address}</b></p>}{order.rider_name&&<p><small>Rider</small><b>{order.rider_name}</b></p>}</article></div>
+   <article className="track-detail-card"><h3>Customer & delivery</h3><p><small>Customer</small><b>{order.customer_name}</b></p><p><small>Phone</small><b>{order.contact_phone}</b></p><p><small>Order method</small><b>{order.fulfillment==="delivery"?"Delivery":"Pickup"}</b></p>{order.address&&<p><small>Delivery location</small><b>{order.address}</b></p>}{order.rider_name&&<p><small>Rider</small><b>{order.rider_name}</b>{order.rider_phone&&<a href={"tel:"+order.rider_phone}>Call rider: {order.rider_phone}</a>}</p>}</article></div>
    {order.token&&<div className="track-token"><span>{order.fulfillment==="delivery"?"DELIVERY CODE":"PICKUP CODE"}</span><strong>{order.token}</strong><small>Show this code to staff when collecting your order.</small></div>}
    <p className="track-refresh">This page checks for updates automatically every 15 seconds.</p>
   </section>}
