@@ -26,6 +26,8 @@ export async function POST(req:Request){
  else if(b.action==="fee"){fn="ember_set_delivery_fee";args={p_id:b.id,p_fee:b.fee};}
  else if(b.action==="list")fn="ember_staff_orders";
  else if(b.action==="update"){fn="ember_staff_update";args={p_id:b.id,p_status:b.status,p_lat:b.lat??null,p_lng:b.lng??null};}
+ else if(b.action==="rider"){fn="ember_phase5_rider";args={p_id:b.id,p_name:b.name,p_phone:b.phone};}
+ else if(b.action==="renew"){fn="ember_phase5_renew";args={p_id:b.id};}
  else if(b.action==="collect"){fn="ember_collect";args={p_id:b.id,p_token:b.token};}
  else return NextResponse.json({error:"Invalid action"},{status:400});
  const r=await fetch(url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:key,Authorization:token,"Content-Type":"application/json"},body:JSON.stringify(args),cache:"no-store"});
