@@ -1,9 +1,10 @@
 "use client";
 import React,{useState,useEffect,useCallback,useRef} from "react";
-type Order={id:string;customer_name:string;contact_phone:string;prep_ends_at:string|null;fulfillment:string;address:string;items:{name:string;qty:number;price:number}[];notes:string;status:string;created_at:string;delivery_fee:number|null;delivery_token?:string|null;delay_reason?:string|null};
+type Order={id:string;customer_name:string;contact_phone:string;prep_ends_at:string|null;fulfillment:string;address:string;items:{name:string;qty:number;price:number}[];notes:string;status:string;created_at:string;delivery_fee:number|null;delivery_token?:string|null;delay_reason?:string|null;rider_name?:string|null;rider_phone?:string|null;pickup_expires_at?:string|null};
 const money=(n:number)=>"UGX "+n.toLocaleString("en-UG");
 export default function Kitchen(){
  const [email,E]=useState(""),[password,P]=useState(""),[token,T]=useState(""),[orders,O]=useState<Order[]>([]),[error,X]=useState(""),[codes,C]=useState<Record<string,string>>({}),[notice,N]=useState(""),[fees,F]=useState<Record<string,string>>({}),[minutes,M]=useState<Record<string,number>>({}),[filter,V]=useState("All"),[busy,B]=useState(false),[pushStatus,PS]=useState("");
+ const [riders,SR]=useState<Record<string,{name:string,phone:string}>>({});
  const seen=useRef<Set<string>|null>(null);
  const [now,setNow]=useState(Date.now()),[delayM,D]=useState<Record<string,number>>({}),[reasons,R]=useState<Record<string,string>>({});
  useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t);},[]);
@@ -43,7 +44,7 @@ export default function Kitchen(){
   }catch(e){PS("");X(e instanceof Error?e.message:"Could not enable notifications.");}
  }
  async function login(e:React.FormEvent){e.preventDefault();try{const a=bell.current;if(a){void a.play().then(()=>{a.pause();a.currentTime=0;setBellEnabled(true);}).catch(()=>{setBellEnabled(false);});}}catch{} B(true);try{const d=await call("login",{email,password},"");T(d.token);P("");X("");}catch(e){X(e instanceof Error?e.message:"Login failed");}finally{B(false);}}
- async function run(action:string,extra:object){B(true);try{const d=await call(action,extra);if(!d.data)throw Error("Action could not be completed");await refresh();}catch(e){X(e instanceof Error?e.message:"Action failed");}finally{B(false);}}
+ async function run(action:string,extra:object){B(true);try{const d=await call(action,extra);if(!d.data)throw Error(action==="collect"?"Incorrect or expired pickup code. Try again or issue a replacement.":"Action could not be completed");await refresh();}catch(e){X(e instanceof Error?e.message:"Action failed");}finally{B(false);}}
  function signout(){void fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});T("");O([]);seen.current=null;N("");X("");}
  const groups=["All","Pending","Preparing","Ready","Dispatched","Completed"];
  const matches=(o:Order,g:string)=>g==="All"||o.status===(g==="Completed"?(o.fulfillment==="pickup"?"collected":"delivered"):g.toLowerCase());
@@ -76,10 +77,18 @@ export default function Kitchen(){
  <button disabled={busy} onClick={()=>{const m=delayM[o.id]??5;if(!Number.isInteger(m)||m<1||m>180){X("Enter 1–180 extra minutes");return;}run("delay",{id:o.id,minutes:m,reason:reasons[o.id]??"Busy kitchen"});}}>Add delay</button>
  <button disabled={busy} onClick={()=>run("update",{id:o.id,status:"ready"})}>Mark ready</button>
  </div>}
+ {o.fulfillment==="delivery"&&["pending","preparing","ready","dispatched"].includes(o.status)&&<div className="order-controls">
+ {o.rider_name&&<p>Rider: <b>{o.rider_name}</b> · <a href={"tel:"+o.rider_phone}>Call rider</a></p>}
+ {o.status!=="dispatched"&&<><label>Rider name<input value={riders[o.id]?.name??o.rider_name??""} onChange={e=>SR(old=>({...old,[o.id]:{name:e.target.value,phone:old[o.id]?.phone??o.rider_phone??""}}))}/></label>
+ <label>Rider phone<input type="tel" value={riders[o.id]?.phone??o.rider_phone??""} onChange={e=>SR(old=>({...old,[o.id]:{name:old[o.id]?.name??o.rider_name??"",phone:e.target.value}}))}/></label>
+ <button disabled={busy} onClick={()=>{const v=riders[o.id]??{name:o.rider_name??"",phone:o.rider_phone??""};let p=v.phone.replace(/[\\s()-]/g,"");if(p.startsWith("0"))p="+256"+p.slice(1);else if(p.startsWith("256"))p="+"+p;if(!v.name.trim()||!/^\\+256[347]\\d{8}$/.test(p)){X("Enter rider name and valid Ugandan phone number");return;}run("rider",{id:o.id,name:v.name,phone:p});}}>Save rider</button></>}
+ {o.status==="ready"&&<button disabled={busy||!o.rider_name} onClick={()=>run("update",{id:o.id,status:"dispatched"})}>Dispatch with rider</button>}
+ </div>}
+ {o.fulfillment==="pickup"&&["pending","preparing","ready"].includes(o.status)&&<div className="order-controls"><small>Pickup code expires: {o.pickup_expires_at?new Date(o.pickup_expires_at).toLocaleString():"—"}</small><button disabled={busy} onClick={()=>run("renew",{id:o.id})}>Issue replacement code</button></div>}
  <div className="order-controls">
  {o.status==="pending"&&<><label>Preparation minutes<input type="number" min={1} max={180} value={minutes[o.id]??20} onChange={e=>M(old=>({...old,[o.id]:Number(e.target.value)}))}/></label><button disabled={busy} onClick={()=>{const m=minutes[o.id]??20;if(!Number.isInteger(m)||m<1||m>180){X("Enter 1–180 minutes");return;}run("accept",{id:o.id,minutes:m});}}>Accept & start</button><button disabled={busy} onClick={()=>run("update",{id:o.id,status:"cancelled"})}>Decline order</button></>}
  
- {o.fulfillment==="delivery"&&o.status==="ready"&&<button disabled={busy} onClick={()=>run("update",{id:o.id,status:"dispatched"})}>Dispatch</button>}
+
  {o.status==="dispatched"&&<button disabled={busy} onClick={()=>run("update",{id:o.id,status:"delivered"})}>Mark delivered</button>}
  {o.fulfillment==="pickup"&&o.status==="ready"&&<><label>Customer pickup token<input value={codes[o.id]||""} onChange={e=>C(old=>({...old,[o.id]:e.target.value.toUpperCase()}))}/></label><button disabled={busy} onClick={()=>run("collect",{id:o.id,token:codes[o.id]||""})}>Verify & collect</button></>}
  </div></article>)}</div></>}
