@@ -103,3 +103,29 @@ label{color:var(--ink);font-size:14px}small,.checkout-intro{color:var(--muted)}.
  .track-status-card{padding:19px}
  .track-detail-card{padding:19px}
 }
+
+
+/* Ready-order call notice */
+.track-call-notice {
+  max-width: 760px;
+  margin: 0 auto 22px;
+  padding: 16px 20px;
+  border: 1px solid rgba(53, 111, 75, .2);
+  border-radius: 16px;
+  background: #f0f7f1;
+  color: #244b31;
+}
+.track-call-notice strong {
+  display: block;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.track-call-notice p {
+  margin: 5px 0 0;
+  color: #587360;
+  font-size: 13px;
+  line-height: 1.5;
+}
+@media (max-width: 600px) {
+  .track-call-notice { margin: 0 0 16px; padding: 14px 16px; }
+}
