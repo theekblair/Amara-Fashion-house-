@@ -20,7 +20,7 @@ export default function Kitchen(){
  const refresh=useCallback(async()=>{try{const d=await call("list");const list:Order[]=Array.isArray(d.data)?d.data:[];if(list.some(o=>o.status==="pending"))N("New order waiting");else N("");seen.current=new Set(list.map(o=>o.id));O(list);X("");}catch(e){X(e instanceof Error?e.message:"Unable to refresh");}},[call]);
  useEffect(()=>{if(!token)return;refresh();const timer=setInterval(refresh,5000);return()=>clearInterval(timer);},[token,refresh]);
  useEffect(()=>{if("serviceWorker" in navigator){void navigator.serviceWorker.register("/kitchen-sw.js",{scope:"/kitchen"}).catch(()=>{});}},[]);
- useEffect(()=>()=>{audio.current?.close();},[]);
+
  const pendingCount=pending;
  async function enableNotifications(){
   PS("Setting up notifications…");X("");
