@@ -1,10 +1,13 @@
 "use client";
 import React,{useState,useEffect,useCallback,useRef} from "react";
-type Order={id:string;customer_name:string;contact_phone:string;prep_ends_at:string|null;fulfillment:string;address:string;items:{name:string;qty:number;price:number}[];notes:string;status:string;created_at:string;delivery_fee:number|null;delivery_token?:string|null};
+type Order={id:string;customer_name:string;contact_phone:string;prep_ends_at:string|null;fulfillment:string;address:string;items:{name:string;qty:number;price:number}[];notes:string;status:string;created_at:string;delivery_fee:number|null;delivery_token?:string|null;delay_reason?:string|null};
 const money=(n:number)=>"UGX "+n.toLocaleString("en-UG");
 export default function Kitchen(){
  const [email,E]=useState(""),[password,P]=useState(""),[token,T]=useState(""),[orders,O]=useState<Order[]>([]),[error,X]=useState(""),[codes,C]=useState<Record<string,string>>({}),[notice,N]=useState(""),[fees,F]=useState<Record<string,string>>({}),[minutes,M]=useState<Record<string,number>>({}),[filter,V]=useState("All"),[busy,B]=useState(false),[pushStatus,PS]=useState("");
  const seen=useRef<Set<string>|null>(null);
+ const [now,setNow]=useState(Date.now()),[delayM,D]=useState<Record<string,number>>({}),[reasons,R]=useState<Record<string,string>>({});
+ useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t);},[]);
+ const overdue=orders.filter(o=>o.status==="preparing"&&o.prep_ends_at&&Date.parse(o.prep_ends_at)<=now).length;
  const pending=orders.filter(o=>o.status==="pending").length;
  const bell=useRef<HTMLAudioElement|null>(null);
  const [soundBlocked,setSoundBlocked]=useState(false);
@@ -13,8 +16,8 @@ export default function Kitchen(){
  useEffect(()=>{let active=true;fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"restore"})}).then(async r=>{if(r.ok){const d=await r.json();if(active)T(d.token);}}).catch(()=>{}).finally(()=>{if(active)setRestoring(false);});return()=>{active=false;};},[]);
  useEffect(()=>{if(!token)return;const timer=setInterval(()=>{fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"restore"})}).then(async r=>{if(r.ok){const d=await r.json();T(d.token);}}).catch(()=>{});},45*60*1000);return()=>clearInterval(timer);},[token]);
  useEffect(()=>{const a=new Audio("/School_Bell_Sound_Effect%28256k%29.mp3");a.loop=true;a.preload="auto";bell.current=a;return()=>{a.pause();bell.current=null;};},[]);
- useEffect(()=>{const a=bell.current;if(!a)return;if(!token||!pending){a.pause();a.currentTime=0;setSoundBlocked(false);return;}void a.play().then(()=>setSoundBlocked(false)).catch(()=>setSoundBlocked(true));return()=>{a.pause();a.currentTime=0;};},[token,pending]);
- async function enableBell(){const a=bell.current;if(!a)return;try{await a.play();if(!pending){a.pause();a.currentTime=0;}setSoundBlocked(false);}catch{setSoundBlocked(true);}}
+ useEffect(()=>{const a=bell.current;if(!a)return;if(!token||(!pending&&!overdue)){a.pause();a.currentTime=0;setSoundBlocked(false);return;}void a.play().then(()=>setSoundBlocked(false)).catch(()=>setSoundBlocked(true));return()=>{a.pause();a.currentTime=0;};},[token,pending,overdue]);
+ async function enableBell(){const a=bell.current;if(!a)return;try{await a.play();if(!pending&&!overdue){a.pause();a.currentTime=0;}setSoundBlocked(false);}catch{setSoundBlocked(true);}}
 
  const call=useCallback(async(action:string,extra:object={},t=token)=>{const r=await fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{})},body:JSON.stringify({action,...extra})});const d=await r.json();if(!r.ok)throw Error(d.error||"Request failed");return d;},[token]);
  const refresh=useCallback(async()=>{try{const d=await call("list");const list:Order[]=Array.isArray(d.data)?d.data:[];if(list.some(o=>o.status==="pending"))N("New order waiting");else N("");seen.current=new Set(list.map(o=>o.id));O(list);X("");}catch(e){X(e instanceof Error?e.message:"Unable to refresh");}},[call]);
@@ -47,7 +50,7 @@ export default function Kitchen(){
  return <main className="kitchen"><div className="kitchen-top"><div className="brand"><span className="mark">E</span><div>EMBER <small>KITCHEN · STAFF</small></div></div></div>
  {restoring?<p>Opening kitchen…</p>:!token?<section className="kitchen-login"><span className="eyebrow">STAFF AREA</span><h2>Kitchen sign in</h2><p>Sign in to manage incoming orders.</p><form onSubmit={login}><label htmlFor="staff-email">Email</label><input id="staff-email" type="email" required value={email} onChange={e=>E(e.target.value)}/><label htmlFor="staff-password">Password</label><input id="staff-password" type="password" required value={password} onChange={e=>P(e.target.value)}/><button className="send" disabled={busy}>{busy?"Signing in…":"Sign in"}</button></form>{error&&<p role="alert">{error}</p>}</section>:<>
  <div className="kitchen-heading"><div><span className="eyebrow">STAFF DASHBOARD</span><h2>Kitchen orders</h2><p>Orders refresh every 5 seconds.</p></div><div className="kitchen-actions"><button className="outline" onClick={signout}>Sign out</button></div></div>
- {soundBlocked&&<button className="send" onClick={enableBell}>Enable bell sound</button>}{error&&<p role="alert">{error}</p>}{notice&&<p role="alert" className="order-warning">🔔 {notice} · {pendingCount} pending</p>}{pushStatus!=="Notifications enabled on this device."&&<section className="kitchen-login" style={{marginBottom:20}}><h3>Order alerts</h3><p>Enable notifications once on this device to receive new-order alerts even when the kitchen page is closed.</p><button className="send" disabled={busy||pushStatus.startsWith("Setting")} onClick={enableNotifications}>{pushStatus==="Notifications enabled on this device."?"Notifications enabled":"Enable notifications on this device"}</button>{pushStatus&&<p role="status">{pushStatus}</p>}</section>}
+ {overdue>0&&<p role="alert" className="order-warning">🔔 {overdue} preparation order(s) overdue</p>}{soundBlocked&&<button className="send" onClick={enableBell}>Enable bell sound</button>}{error&&<p role="alert">{error}</p>}{notice&&<p role="alert" className="order-warning">🔔 {notice} · {pendingCount} pending</p>}{pushStatus!=="Notifications enabled on this device."&&<section className="kitchen-login" style={{marginBottom:20}}><h3>Order alerts</h3><p>Enable notifications once on this device to receive new-order alerts even when the kitchen page is closed.</p><button className="send" disabled={busy||pushStatus.startsWith("Setting")} onClick={enableNotifications}>{pushStatus==="Notifications enabled on this device."?"Notifications enabled":"Enable notifications on this device"}</button>{pushStatus&&<p role="status">{pushStatus}</p>}</section>}
  <div className="kitchen-stats">{groups.slice(1).map(g=><button key={g} className={filter===g?"selected":""} onClick={()=>V(g)}><strong>{orders.filter(o=>matches(o,g)).length}</strong><span>{g}</span></button>)}</div>
  <nav className="kitchen-filters">{groups.map(g=><button key={g} className={filter===g?"active":""} onClick={()=>V(g)}>{g}</button>)}</nav>
  {!shown.length&&<p className="kitchen-empty">No orders in this view.</p>}
@@ -62,10 +65,19 @@ export default function Kitchen(){
  <p><b>Food subtotal:</b> {money(o.items.reduce((s,i)=>s+i.qty*i.price,0))}</p>
  <p><b>Total:</b> {o.fulfillment==="delivery"&&o.delivery_fee==null?"Awaiting delivery fee":money(o.items.reduce((s,i)=>s+i.qty*i.price,0)+(o.delivery_fee??0))}</p>
  {o.fulfillment==="delivery"&&!["delivered","collected","cancelled"].includes(o.status)&&<div className="order-controls"><label>Delivery fee (UGX)<input type="number" min="0" max="1000000" value={fees[o.id]??(o.delivery_fee==null?"":String(o.delivery_fee))} onChange={e=>F(old=>({...old,[o.id]:e.target.value}))}/></label><button disabled={busy} onClick={()=>{const raw=fees[o.id]??(o.delivery_fee==null?"":String(o.delivery_fee)),fee=Number(raw);if(!raw.trim()||!Number.isInteger(fee)||fee<0||fee>1000000){X("Enter a valid fee");return;}run("fee",{id:o.id,fee});}}>Save fee</button></div>}
- {o.prep_ends_at&&o.status==="preparing"&&<p>Estimated ready: {new Date(o.prep_ends_at).toLocaleTimeString()}</p>}
+ 
+ {o.status==="preparing"&&o.prep_ends_at&&<div className="order-controls">
+ <strong className={Date.parse(o.prep_ends_at)<=now?"order-warning":""}>{Date.parse(o.prep_ends_at)<=now?"Preparation overdue":"Time remaining"} · {Math.floor(Math.max(0,Math.ceil((Date.parse(o.prep_ends_at)-now)/1000))/60)}:{String(Math.max(0,Math.ceil((Date.parse(o.prep_ends_at)-now)/1000))%60).padStart(2,"0")}</strong>
+ <p>Estimated ready: {new Date(o.prep_ends_at).toLocaleTimeString()}</p>
+ {o.delay_reason&&<p>Delay: {o.delay_reason}</p>}
+ <label>Extra minutes<input type="number" min={1} max={180} value={delayM[o.id]??5} onChange={e=>D(old=>({...old,[o.id]:Number(e.target.value)}))}/></label>
+ <label>Delay reason<select value={reasons[o.id]??"Busy kitchen"} onChange={e=>R(old=>({...old,[o.id]:e.target.value}))}>{["Busy kitchen","Ingredient preparation","Equipment delay","Other"].map(r=><option key={r}>{r}</option>)}</select></label>
+ <button disabled={busy} onClick={()=>{const m=delayM[o.id]??5;if(!Number.isInteger(m)||m<1||m>180){X("Enter 1–180 extra minutes");return;}run("delay",{id:o.id,minutes:m,reason:reasons[o.id]??"Busy kitchen"});}}>Add delay</button>
+ <button disabled={busy} onClick={()=>run("update",{id:o.id,status:"ready"})}>Mark ready</button>
+ </div>}
  <div className="order-controls">
  {o.status==="pending"&&<><label>Preparation minutes<input type="number" min={1} max={180} value={minutes[o.id]??20} onChange={e=>M(old=>({...old,[o.id]:Number(e.target.value)}))}/></label><button disabled={busy} onClick={()=>{const m=minutes[o.id]??20;if(!Number.isInteger(m)||m<1||m>180){X("Enter 1–180 minutes");return;}run("accept",{id:o.id,minutes:m});}}>Accept & start</button><button disabled={busy} onClick={()=>run("update",{id:o.id,status:"cancelled"})}>Decline order</button></>}
- {o.status==="preparing"&&<button disabled={busy} onClick={()=>run("update",{id:o.id,status:"ready"})}>Mark ready</button>}
+ 
  {o.fulfillment==="delivery"&&o.status==="ready"&&<button disabled={busy} onClick={()=>run("update",{id:o.id,status:"dispatched"})}>Dispatch</button>}
  {o.status==="dispatched"&&<button disabled={busy} onClick={()=>run("update",{id:o.id,status:"delivered"})}>Mark delivered</button>}
  {o.fulfillment==="pickup"&&o.status==="ready"&&<><label>Customer pickup token<input value={codes[o.id]||""} onChange={e=>C(old=>({...old,[o.id]:e.target.value.toUpperCase()}))}/></label><button disabled={busy} onClick={()=>run("collect",{id:o.id,token:codes[o.id]||""})}>Verify & collect</button></>}
