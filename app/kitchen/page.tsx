@@ -1,10 +1,12 @@
 "use client";
 import React,{useState,useEffect,useCallback,useRef} from "react";
+type MenuItem={id:number,name:string,category:string,price:number,sold_out:boolean};
 type Order={id:string;customer_name:string;contact_phone:string;prep_ends_at:string|null;fulfillment:string;address:string;items:{name:string;qty:number;price:number}[];notes:string;status:string;created_at:string;delivery_fee:number|null;delivery_token?:string|null;delay_reason?:string|null;rider_name?:string|null;rider_phone?:string|null;pickup_expires_at?:string|null};
 const money=(n:number)=>"UGX "+n.toLocaleString("en-UG");
 export default function Kitchen(){
  const [email,E]=useState(""),[password,P]=useState(""),[token,T]=useState(""),[orders,O]=useState<Order[]>([]),[error,X]=useState(""),[codes,C]=useState<Record<string,string>>({}),[notice,N]=useState(""),[fees,F]=useState<Record<string,string>>({}),[minutes,M]=useState<Record<string,number>>({}),[filter,V]=useState("All"),[busy,B]=useState(false),[pushStatus,PS]=useState("");
  const [declines,SD]=useState<Record<string,string>>({});
+ const [menuItems,MI]=useState<MenuItem[]>([]),[restaurantOpen,RO]=useState(true),[controlsBusy,CB]=useState(false);
  const [riders,SR]=useState<Record<string,{name:string,phone:string}>>({});
  const seen=useRef<Set<string>|null>(null);
  const [now,setNow]=useState(Date.now()),[delayM,D]=useState<Record<string,number>>({}),[reasons,R]=useState<Record<string,string>>({});
@@ -23,11 +25,12 @@ export default function Kitchen(){
  async function enableBell(){const a=bell.current;if(!a)return;try{a.muted=false;await a.play();if(!pending&&!overdue){a.pause();a.currentTime=0;}setBellEnabled(true);setSoundBlocked(false);}catch{setSoundBlocked(true);setBellEnabled(false);}}
 
  const call=useCallback(async(action:string,extra:object={},t=token)=>{const r=await fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{})},body:JSON.stringify({action,...extra})});const d=await r.json();if(!r.ok)throw Error(d.error||"Request failed");return d;},[token]);
- const refresh=useCallback(async()=>{try{const d=await call("list");const list:Order[]=Array.isArray(d.data)?d.data:[];if(list.some(o=>o.status==="pending"))N("New order waiting");else N("");seen.current=new Set(list.map(o=>o.id));O(list);X("");}catch(e){X(e instanceof Error?e.message:"Unable to refresh");}},[call]);
+ const refresh=useCallback(async()=>{try{const [d,m,st]=await Promise.all([call("list"),fetch("/api/menu",{cache:"no-store"}).then(r=>r.json()),fetch("/api/restaurant-status",{cache:"no-store"}).then(r=>r.json())]);if(Array.isArray(m))MI(m);if(typeof st.is_open==="boolean")RO(st.is_open);const list:Order[]=Array.isArray(d.data)?d.data:[];if(list.some(o=>o.status==="pending"))N("New order waiting");else N("");seen.current=new Set(list.map(o=>o.id));O(list);X("");}catch(e){X(e instanceof Error?e.message:"Unable to refresh");}},[call]);
  useEffect(()=>{if(!token)return;refresh();const timer=setInterval(refresh,5000);return()=>clearInterval(timer);},[token,refresh]);
  useEffect(()=>{if("serviceWorker" in navigator){void navigator.serviceWorker.register("/kitchen-sw.js",{scope:"/kitchen"}).catch(()=>{});}},[]);
 
  const pendingCount=pending;
+ async function control(action:string,extra:object){CB(true);try{const d=await call(action,extra);if(!d.data)throw Error("Could not save kitchen setting");await refresh();}catch(e){X(e instanceof Error?e.message:"Setting update failed");}finally{CB(false);}}
  async function enableNotifications(){
   PS("Setting up notifications…");X("");
   try{
@@ -54,6 +57,7 @@ export default function Kitchen(){
  {restoring?<p>Opening kitchen…</p>:!token?<section className="kitchen-login"><span className="eyebrow">STAFF AREA</span><h2>Kitchen sign in</h2><p>Sign in to manage incoming orders.</p><form onSubmit={login}><label htmlFor="staff-email">Email</label><input id="staff-email" type="email" required value={email} onChange={e=>E(e.target.value)}/><label htmlFor="staff-password">Password</label><input id="staff-password" type="password" required value={password} onChange={e=>P(e.target.value)}/><button className="send" disabled={busy}>{busy?"Signing in…":"Sign in"}</button></form>{error&&<p role="alert">{error}</p>}</section>:<>
  <div className="kitchen-heading"><div><span className="eyebrow">STAFF DASHBOARD</span><h2>Kitchen orders</h2><p>Orders refresh every 5 seconds.</p></div><div className="kitchen-actions"><button className="outline" onClick={signout}>Sign out</button></div></div>
  {overdue>0&&<p role="alert" className="order-warning">🔔 {overdue} preparation order(s) overdue</p>}{(!bellEnabled||soundBlocked)&&<button className="send" onClick={enableBell}>Enable bell sound</button>}{error&&<p role="alert">{error}</p>}{notice&&<p role="alert" className="order-warning">🔔 {notice} · {pendingCount} pending</p>}{pushStatus!=="Notifications enabled on this device."&&<section className="kitchen-login" style={{marginBottom:20}}><h3>Order alerts</h3><p>Enable notifications once on this device to receive new-order alerts even when the kitchen page is closed.</p><button className="send" disabled={busy||pushStatus.startsWith("Setting")} onClick={enableNotifications}>{pushStatus==="Notifications enabled on this device."?"Notifications enabled":"Enable notifications on this device"}</button>{pushStatus&&<p role="status">{pushStatus}</p>}</section>}
+ <section className="kitchen-login" style={{marginBottom:20}}><h3>Restaurant controls</h3><p>Customer ordering is currently <strong>{restaurantOpen?"OPEN":"CLOSED"}</strong>.</p><button className="send" disabled={controlsBusy} onClick={()=>control("restaurant",{isOpen:!restaurantOpen})}>{restaurantOpen?"Close restaurant to new orders":"Reopen restaurant for orders"}</button><h3>Menu availability</h3>{menuItems.map(item=><div key={item.id} className="line"><div><b>{item.name}</b><small>{item.category}</small></div><button className="outline" disabled={controlsBusy} onClick={()=>control("soldout",{itemId:item.id,soldOut:!item.sold_out})}>{item.sold_out?"Mark available":"Mark sold out"}</button></div>)}</section>
  <div className="kitchen-stats">{groups.slice(1).map(g=><button key={g} className={filter===g?"selected":""} onClick={()=>V(g)}><strong>{orders.filter(o=>matches(o,g)).length}</strong><span>{g}</span></button>)}</div>
  <nav className="kitchen-filters">{groups.map(g=><button key={g} className={filter===g?"active":""} onClick={()=>V(g)}>{g}</button>)}</nav>
  {!shown.length&&<p className="kitchen-empty">No orders in this view.</p>}
