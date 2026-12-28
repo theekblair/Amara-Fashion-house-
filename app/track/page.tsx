@@ -43,6 +43,7 @@ export default function TrackPage(){
  return <main className="track-shell">
   <header className="track-header"><a className="track-brand" href="/"> <span className="track-mark">E</span><span>EMBER <small>KITCHEN</small></span></a><a className="track-back" href="/">Back to menu</a></header>
   <section className="track-intro"><span className="track-kicker">EMBER KITCHEN · ORDER UPDATES</span><h1>Track your order.</h1><p>Enter the details printed on your receipt to securely find your order.</p></section>
+  <aside className="track-contact"><div><span className="track-kicker">NEED HELP?</span><strong>Contact Ember Kitchen</strong><p>For questions about your order or a delay, contact the restaurant.</p></div><div className="track-contact-number"><small>RESTAURANT PHONE</small><strong>+256 000 000 000</strong><em>Demo placeholder — not an active phone number.</em></div></aside>
   {!order?<section className="track-lookup">
    <div className="track-card-icon">⌕</div><h2>Find your order</h2><p className="track-muted">Your reference and phone number are both on your receipt.</p>
    <form onSubmit={findOrder}>
