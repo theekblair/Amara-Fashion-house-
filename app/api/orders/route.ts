@@ -30,6 +30,8 @@ export async function POST(request: Request) {
   if(!url||!key) return NextResponse.json({error:"Ordering is temporarily unavailable."},{status:503});
   const res=await fetch(url+"/rest/v1/rpc/submit_ember_order",{method:"POST",headers:{apikey:key,"Content-Type":"application/json"},body:JSON.stringify({p_name:b.name,p_phone:b.phone,p_mode:b.mode,p_address:b.address||"",p_items:b.items,p_notes:b.notes||""}),cache:"no-store"});
   if(!res.ok) return NextResponse.json({error:"Could not submit order. Check your details and try again."},{status:400});
-  const order=await res.json();\n  void notifyKitchen(order);\n  return NextResponse.json(order);
+  const order=await res.json();
+  void notifyKitchen(order);
+  return NextResponse.json(order);
  } catch { return NextResponse.json({error:"Could not submit order. Please try again."},{status:500}); }
 }
