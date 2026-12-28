@@ -93,7 +93,7 @@ export default function Kitchen(){
  
 
  {o.status==="dispatched"&&<button disabled={busy} onClick={()=>run("update",{id:o.id,status:"delivered"})}>Mark delivered</button>}
- {o.fulfillment==="pickup"&&o.status==="ready"&&<><p><b>Customer pickup token</b></p>{o.pickup_display_token?<><strong style={{fontSize:28,letterSpacing:4}}>{o.pickup_display_token}</strong><p>Compare this with the code shown by the customer before collecting.</p><button disabled={busy} onClick={()=>run("collect",{id:o.id,token:o.pickup_display_token})}>Verify & collect</button></>:<p>Code expired or unavailable. Generate a new pickup code.</p>}</>}
+ {o.fulfillment==="pickup"&&o.status==="ready"&&<>{o.pickup_display_token?<><div className="track-token"><span>PICKUP CODE</span><strong>{o.pickup_display_token}</strong><small>Match this with the customer’s code.</small></div><button disabled={busy} onClick={()=>run("collect",{id:o.id,token:o.pickup_display_token})}>Verify & collect</button></>:<p>Code expired or unavailable. Generate a new pickup code.</p>}</>}
  </div></article>)}</div></>}
  </main>;
 }
