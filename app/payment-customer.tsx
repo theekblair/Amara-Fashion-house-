@@ -13,9 +13,19 @@ export default function PaymentCustomer({reference,phone,total,cancelled,complet
  return <section className="track-detail-card"><h3>Payment</h3>{claim?.status==="rejected"&&<p>Payment could not be verified. Check your details and resubmit, or contact the kitchen.</p>}
  {total==null?<p>Wait for the kitchen to confirm the delivery fee before paying.</p>:<>
  <p>Amount due: <b>{money(total)}</b></p><form onSubmit={async e=>{e.preventDefault();B(true);E("");try{await api("submit",{method,transaction,sender,amount:method==="cash"?total:Number(amount)});C(await api("status"));}catch(e){E(e instanceof Error?e.message:"Unable to submit");}finally{B(false);}}}>
+ <h3>Pay with MTN or Airtel Money</h3>
+ {(["mtn","airtel"] as const).map(network=><div className="receipt-card" key={network}>
+ <h3>{network==="mtn"?"MTN Mobile Money":"Airtel Money"}</h3>
+ <ol><li>Dial <strong>{network==="mtn"?"*165*3#":"*185*9#"}</strong> on your phone.</li>
+ <li>Enter the restaurant merchant code: <strong>{codes[network]||"Not configured"}</strong>.</li>
+ <li>Enter <strong>{money(total)}</strong> and check the merchant name and amount before confirming on your phone.</li>
+ <li>Keep the transaction ID from the confirmation message.</li></ol>
+ <button type="button" className="outline" disabled={!codes[network]} onClick={async()=>{try{await navigator.clipboard.writeText(codes[network]);Q(true);setTimeout(()=>Q(false),2000);}catch{E("Could not copy. Please select the code manually.");}}}>{copied?"Copied":"Copy "+(network==="mtn"?"MTN":"Airtel")+" code"}</button>
+ {codes[network]?.startsWith("DEMO-")&&<p>Demo code only — do not send real money.</p>}
+ </div>)}
+ <p>Choose the network you paid with and enter the transaction details below. Never enter your mobile money PIN on this website. Menu options may vary by network.</p>
  <label>Payment method<select required value={method} onChange={e=>{M(e.target.value);Q(false);E("");}}><option value="">Choose payment method</option><option value="mtn">MTN MoMo</option><option value="airtel">Airtel Money</option></select></label>
  {(method==="mtn"||method==="airtel")&&<>
- {codes[method as "mtn"|"airtel"]?<><div className="receipt-card"><h3>How to pay with {method==="mtn"?"MTN MoMo":"Airtel Money"}</h3><p>Amount to pay: <strong>{money(total)}</strong></p><p>Dial <strong>{method==="mtn"?"*165#":"*185#"}</strong> on your phone.</p><ol><li>Select the mobile money payments or merchant payment option.</li><li>Choose to pay a merchant or pay by merchant code.</li><li>Enter the restaurant merchant code shown below.</li><li>Enter the amount due and check the merchant name and amount.</li><li>Confirm on your phone using your mobile money PIN. Never enter your PIN on this website.</li><li>Keep the transaction ID from the confirmation message, then submit the payment details below.</li></ol><p>Menu wording may vary by network.</p></div><p>Restaurant merchant code: <strong>{codes[method as "mtn"|"airtel"]}</strong>.</p><button type="button" className="outline" onClick={async()=>{try{await navigator.clipboard.writeText(codes[method as "mtn"|"airtel"]);Q(true);}catch{E("Could not copy. Please select the code manually.");}}}>{copied?"Copied":"Copy merchant code"}</button><p> {codes[method as "mtn"|"airtel"].startsWith("DEMO-")?"Demo code only — do not send real money.":"Pay "+money(total)+" using your mobile money service, then enter the details below."}</p></>:<p>Merchant code not configured. Contact the kitchen before paying.</p>}
  <label>Transaction ID<input required minLength={4} maxLength={100} value={transaction} onChange={e=>T(e.target.value)}/></label>
  <label>Phone number used to pay<input required type="tel" value={sender} onChange={e=>S(e.target.value)} placeholder="07XXXXXXXX"/></label>
  <label>Amount paid (UGX)<input required type="number" min={1} value={amount} onChange={e=>A(e.target.value)}/></label>
