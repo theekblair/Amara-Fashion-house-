@@ -27,7 +27,7 @@ export async function POST(req:Request){
  else if(b.action==="delay"){fn="ember_add_delay";args={p_id:b.id,p_minutes:b.minutes,p_reason:b.reason};}
  else if(b.action==="fee"){fn="ember_set_delivery_fee";args={p_id:b.id,p_fee:b.fee};}
  else if(b.action==="payment_list")fn="ember_payment_staff_list";
- else if(b.action==="payment_review"){fn="ember_payment_review";args={p_id:b.id,p_approve:b.approve};}
+ else if(b.action==="payment_review"){if(b.approve!==true)return NextResponse.json({error:"Only payment confirmation is allowed"},{status:400});fn="ember_payment_review";args={p_id:b.id,p_approve:b.approve};}
  else if(b.action==="list")fn="ember_staff_orders";
  else if(b.action==="update"){fn="ember_staff_update";args={p_id:b.id,p_status:b.status,p_lat:b.lat??null,p_lng:b.lng??null};}
  else if(b.action==="rider"){fn="ember_phase5_rider";args={p_id:b.id,p_name:b.name,p_phone:b.phone};}
