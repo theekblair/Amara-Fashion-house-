@@ -1,6 +1,7 @@
 "use client";
 import KitchenPayments from "./payments";
 import React,{useState,useEffect,useCallback,useRef} from "react";
+type Payment={order_id:string;method:string;status:string;amount:number;transaction_id:string|null;sender_phone:string|null;verified_at:string|null};
 type MenuItem={id:number,name:string,category:string,price:number,sold_out:boolean};
 type Order={customer_confirmed_at?:string|null;customer_rating?:number|null;id:string;customer_name:string;contact_phone:string;prep_ends_at:string|null;fulfillment:string;address:string;items:{name:string;qty:number;price:number}[];notes:string;status:string;created_at:string;delivery_fee:number|null;delivery_token?:string|null;delay_reason?:string|null;rider_name?:string|null;rider_phone?:string|null;pickup_expires_at?:string|null;pickup_display_token?:string|null};
 const money=(n:number)=>"UGX "+n.toLocaleString("en-UG");
@@ -9,6 +10,7 @@ export default function Kitchen(){
  const [email,E]=useState(""),[password,P]=useState(""),[token,T]=useState(""),[orders,O]=useState<Order[]>([]),[error,X]=useState(""),[notice,N]=useState(""),[fees,F]=useState<Record<string,string>>({}),[minutes,M]=useState<Record<string,number>>({}),[filter,V]=useState("Pending"),[busy,B]=useState(false),[pushStatus,PS]=useState("");
 
  const [menuItems,MI]=useState<MenuItem[]>([]),[restaurantOpen,RO]=useState(true),[controlsBusy,CB]=useState(false);
+ const [payments,SP]=useState<Payment[]>([]);
  const [tab,setTab]=useState<"Orders"|"Payments"|"Controls">("Orders");
  const [collectionCodes,CC]=useState<Record<string,string>>({});
  const [riders,SR]=useState<Record<string,{name:string,phone:string}>>({});
@@ -26,7 +28,7 @@ export default function Kitchen(){
  useEffect(()=>{const a=bell.current;if(!a)return;if(!token||(!pending&&!overdue)){a.pause();a.currentTime=0;return;}void a.play().catch(()=>{});return()=>{a.pause();a.currentTime=0;};},[token,pending,overdue]);
 
  const call=useCallback(async(action:string,extra:object={},t=token)=>{const r=await fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{})},body:JSON.stringify({action,...extra})});const d=await r.json();if(!r.ok)throw Error(d.error||"Request failed");return d;},[token]);
- const refresh=useCallback(async()=>{try{const [d,m,st]=await Promise.all([call("list"),fetch("/api/menu",{cache:"no-store"}).then(r=>r.json()),fetch("/api/restaurant-status",{cache:"no-store"}).then(r=>r.json())]);if(Array.isArray(m))MI(m);if(typeof st.is_open==="boolean")RO(st.is_open);const list:Order[]=Array.isArray(d.data)?d.data:[];if(list.some(o=>o.status==="pending"))N("New order waiting");else N("");seen.current=new Set(list.map(o=>o.id));O(list);X("");}catch(e){X(e instanceof Error?e.message:"Unable to refresh");}},[call]);
+ const refresh=useCallback(async()=>{try{const [d,m,st,p]=await Promise.all([call("list"),fetch("/api/menu",{cache:"no-store"}).then(r=>r.json()),fetch("/api/restaurant-status",{cache:"no-store"}).then(r=>r.json()),call("payment_list")]);if(Array.isArray(p))SP(p);if(Array.isArray(m))MI(m);if(typeof st.is_open==="boolean")RO(st.is_open);const list:Order[]=Array.isArray(d.data)?d.data:[];if(list.some(o=>o.status==="pending"))N("New order waiting");else N("");seen.current=new Set(list.map(o=>o.id));O(list);X("");}catch(e){X(e instanceof Error?e.message:"Unable to refresh");}},[call]);
  useEffect(()=>{if(!token)return;refresh();const timer=setInterval(refresh,5000);return()=>clearInterval(timer);},[token,refresh]);
  useEffect(()=>{if("serviceWorker" in navigator){void navigator.serviceWorker.register("/kitchen-sw.js",{scope:"/kitchen"}).catch(()=>{});}},[]);
 
@@ -50,7 +52,7 @@ export default function Kitchen(){
  }
  async function login(e:React.FormEvent){e.preventDefault();const a=bell.current;if(a){a.muted=false;void a.play().then(()=>{a.pause();a.currentTime=0;}).catch(()=>{});} B(true);try{const d=await call("login",{email,password},"");T(d.token);P("");X("");}catch(e){X(e instanceof Error?e.message:"Login failed");}finally{B(false);}}
  async function run(action:string,extra:object){B(true);try{const d=await call(action,extra);if(!d.data)throw Error(action==="collect"?"Incorrect or expired pickup code. Try again or issue a replacement.":"Action could not be completed");await refresh();}catch(e){X(e instanceof Error?e.message:"Action failed");}finally{B(false);}}
- function signout(){void fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});T("");O([]);seen.current=null;N("");X("");}
+ function signout(){void fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});T("");O([]);SP([]);seen.current=null;N("");X("");}
  const groups=["All","Pending","Preparing","Ready","Dispatched","Completed"];
  const matches=(o:Order,g:string)=>g==="All"||o.status===(g==="Completed"?(o.fulfillment==="pickup"?"collected":"delivered"):g.toLowerCase());
  const shown=orders.filter(o=>matches(o,filter));
@@ -72,6 +74,7 @@ export default function Kitchen(){
  <h3>{o.customer_name}</h3><p className="order-meta">#{shortOrder(o.id)} · {new Date(o.created_at).toLocaleString()}</p>
  <p><a href={"tel:"+o.contact_phone}>{o.contact_phone}</a></p>
  {o.status==="pending"&&Date.now()-new Date(o.created_at).getTime()>240000&&<p className="order-warning">Confirmation overdue</p>}
+ {(()=>{const p=payments.find(p=>p.order_id===o.id);return <div className="payment-summary"><h4>Payment details</h4>{p?<><p><b>Status:</b> {p.status==="verified"?"Confirmed":p.status==="cash_due"?"Cash due":p.status==="pending"?"Awaiting confirmation":p.status}</p><p><b>Method:</b> {p.method==="mtn"?"MTN MoMo":p.method==="airtel"?"Airtel Money":p.method}</p><p><b>Amount:</b> {money(p.amount)}</p>{p.transaction_id&&<p><b>Transaction ID:</b> {p.transaction_id}</p>}{p.sender_phone&&<p><b>Sender:</b> {p.sender_phone}</p>}{p.verified_at&&<p><b>Confirmed:</b> {new Date(p.verified_at).toLocaleString()}</p>}{p.status==="pending"&&<><p>Match the payment in the merchant account first.</p><button disabled={busy} onClick={()=>run("payment_review",{id:o.id,approve:true})}>Confirm payment received</button></>}</>:<p>No payment details available yet.</p>}</div>})()}
  <div className="order-items">{o.items.map((i,n)=><div key={n}><span>{i.qty} × {i.name}</span><strong>{money(i.qty*i.price)}</strong></div>)}</div>
  {o.notes&&<p className="order-notes"><b>Add-ons:</b> {o.notes}</p>}
  {o.fulfillment==="delivery"&&<><p><b>Delivery area:</b> {o.address}</p>{o.delivery_token&&<p><b>Delivery token:</b> <strong style={{fontSize:24,letterSpacing:3}}>{o.delivery_token}</strong></p>}</>}
@@ -98,13 +101,13 @@ export default function Kitchen(){
  </div>}
  {o.fulfillment==="pickup"&&["pending","preparing","ready"].includes(o.status)&&<div className="order-controls"><small>Pickup code expires: {o.pickup_expires_at?new Date(o.pickup_expires_at).toLocaleString():"—"}</small><button disabled={busy} onClick={()=>run("renew",{id:o.id})}>Generate new pickup code</button></div>}
  <div className="order-controls">
- {o.status==="pending"&&<><label>Preparation minutes<input type="number" min={1} max={180} value={minutes[o.id]??20} onChange={e=>M(old=>({...old,[o.id]:Number(e.target.value)}))}/></label><button disabled={busy} onClick={()=>{const m=minutes[o.id]??20;if(!Number.isInteger(m)||m<1||m>180){X("Enter 1–180 minutes");return;}run("accept",{id:o.id,minutes:m});}}>Accept & start</button></>}
+ {o.status==="pending"&&payments.some(p=>p.order_id===o.id&&p.status==="verified")&&<><label>Preparation minutes<input type="number" min={1} max={180} value={minutes[o.id]??20} onChange={e=>M(old=>({...old,[o.id]:Number(e.target.value)}))}/></label><button disabled={busy} onClick={()=>{const m=minutes[o.id]??20;if(!Number.isInteger(m)||m<1||m>180){X("Enter 1–180 minutes");return;}run("accept",{id:o.id,minutes:m});}}>Accept & start</button></>}
  
 
  {o.status==="dispatched"&&<button disabled={busy} onClick={()=>run("update",{id:o.id,status:"delivered"})}>Mark delivered</button>}
  {o.fulfillment==="pickup"&&o.status==="ready"&&<><label>Customer collection code<input inputMode="numeric" autoComplete="off" value={collectionCodes[o.id]??""} onChange={e=>CC(old=>({...old,[o.id]:e.target.value.trim()}))} placeholder="Enter code from customer"/></label><button disabled={busy||!collectionCodes[o.id]?.trim()} onClick={()=>run("collect",{id:o.id,token:collectionCodes[o.id]})}>Verify & collect</button></>}
  </div></>}
  </article>)}</div></>}</>}
- <style>{`.staff-tabs{display:flex;gap:8px;position:sticky;top:0;z-index:5;background:#fff;padding:10px 0;border-bottom:1px solid #ddd}.staff-tabs button{flex:1;border:1px solid #d5d5d5;background:#fff;color:#222;border-radius:10px;padding:12px 6px;font-weight:700;cursor:pointer}.staff-tabs button.active{background:#27231f;color:#fff;border-color:#27231f}.kitchen .kitchen-disclosure summary{cursor:pointer;font-weight:700;padding:8px 0}.kitchen .kitchen-section-title{margin:24px 0 10px}.kitchen .kitchen-alert-setup{padding:14px}.kitchen .kitchen-card .order-controls:empty{display:none}.kitchen .kitchen-card .order-controls{margin-top:12px}.kitchen .kitchen-card-head{gap:8px;flex-wrap:wrap}.kitchen .kitchen-grid{align-items:start}.kitchen .kitchen-card{min-width:0;overflow-wrap:anywhere}.kitchen .kitchen-filters{display:flex;flex-wrap:wrap;gap:6px}.kitchen .kitchen-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}.kitchen .kitchen-stats button{min-width:0}.kitchen .kitchen-settings{margin:12px 0}.kitchen .kitchen-card .order-meta{font-size:.85rem}.kitchen .kitchen-card .order-items{border-top:1px solid #ddd;border-bottom:1px solid #ddd;padding:10px 0}.kitchen .kitchen-card .order-controls{border-top:1px solid #ddd;padding-top:10px}.kitchen .kitchen-card .order-controls button{min-height:42px}`}</style>
+ <style>{`.payment-summary{border:1px solid #d8d8d8;border-radius:10px;padding:12px;margin:12px 0;background:#f7f7f7;color:#222}.payment-summary h4{margin:0 0 8px}.payment-summary p{margin:5px 0}.payment-summary button{margin-top:8px}.staff-tabs{display:flex;gap:8px;position:sticky;top:0;z-index:5;background:#fff;padding:10px 0;border-bottom:1px solid #ddd}.staff-tabs button{flex:1;border:1px solid #d5d5d5;background:#fff;color:#222;border-radius:10px;padding:12px 6px;font-weight:700;cursor:pointer}.staff-tabs button.active{background:#27231f;color:#fff;border-color:#27231f}.kitchen .kitchen-disclosure summary{cursor:pointer;font-weight:700;padding:8px 0}.kitchen .kitchen-section-title{margin:24px 0 10px}.kitchen .kitchen-alert-setup{padding:14px}.kitchen .kitchen-card .order-controls:empty{display:none}.kitchen .kitchen-card .order-controls{margin-top:12px}.kitchen .kitchen-card-head{gap:8px;flex-wrap:wrap}.kitchen .kitchen-grid{align-items:start}.kitchen .kitchen-card{min-width:0;overflow-wrap:anywhere}.kitchen .kitchen-filters{display:flex;flex-wrap:wrap;gap:6px}.kitchen .kitchen-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}.kitchen .kitchen-stats button{min-width:0}.kitchen .kitchen-settings{margin:12px 0}.kitchen .kitchen-card .order-meta{font-size:.85rem}.kitchen .kitchen-card .order-items{border-top:1px solid #ddd;border-bottom:1px solid #ddd;padding:10px 0}.kitchen .kitchen-card .order-controls{border-top:1px solid #ddd;padding-top:10px}.kitchen .kitchen-card .order-controls button{min-height:42px}`}</style>
  </main>;
 }
