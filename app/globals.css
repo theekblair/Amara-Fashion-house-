@@ -259,3 +259,11 @@ body > div > header .choices { margin:0; align-items:center; }
   .track-intro { margin:26px auto 20px; }
   .track-intro h1 { font-size:clamp(34px,9vw,46px); }
 }
+
+/* Full-screen payment view */
+.payment-screen{background:var(--paper);padding:0 16px 48px;min-height:100dvh}
+.payment-screen .payment-panel{max-width:760px;min-height:100dvh;border:0;border-radius:0;box-shadow:none;background:var(--surface);padding:28px}
+.payment-panel .receipt-card{margin:16px 0;padding:18px;border:1px solid var(--line);border-radius:16px}
+.payment-panel .receipt-card li{margin:10px 0;line-height:1.5}
+.payment-panel .track-detail-card{border:0;box-shadow:none;padding:0}
+@media(max-width:600px){.payment-screen{padding:0 14px 32px}.payment-screen .payment-panel{padding:20px 4px}.payment-panel .receipt-card{padding:14px}}
