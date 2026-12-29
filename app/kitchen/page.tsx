@@ -36,7 +36,7 @@ export default function Kitchen(){
   try{
    const ctx=audioCtx.current??new AudioContext();audioCtx.current=ctx;
    void ctx.resume().then(async()=>{
-    if(!bellBuffer.current){const res=await fetch("/School_Bell_Sound_Effect%28256k%29.mp3");if(!res.ok)throw Error("Bell unavailable");bellBuffer.current=await ctx.decodeAudioData(await res.arrayBuffer());}
+    if(!bellBuffer.current){const res=await fetch("/Realbell.mp4");if(!res.ok)throw Error("Bell unavailable");bellBuffer.current=await ctx.decodeAudioData(await res.arrayBuffer());}
     AR(true);
    }).catch(()=>{});
   }catch{}
