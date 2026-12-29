@@ -25,6 +25,8 @@ export default function TrackPage(){
  const [error,setError]=useState("");
  const [busy,setBusy]=useState(false);
  const [now,setNow]=useState(Date.now());
+ const [autoLookup,setAutoLookup]=useState(false);
+ useEffect(()=>{try{const raw=sessionStorage.getItem("ember-track-order");if(!raw)return;sessionStorage.removeItem("ember-track-order");const saved=JSON.parse(raw);if(typeof saved.reference==="string"&&typeof saved.phone==="string"){setReference(saved.reference);setPhone(saved.phone);setAutoLookup(true);}}catch{}},[]);
  const normalizedPhone=phone.replace(/\D/g,"").replace(/^0/,"256");
  async function findOrder(e?:React.FormEvent){
   e?.preventDefault();setBusy(true);setError("");setOrder(null);
@@ -36,6 +38,7 @@ export default function TrackPage(){
   }catch(err){setError(err instanceof Error?err.message:"Unable to find your order.");}
   finally{setBusy(false);}
  }
+ useEffect(()=>{if(autoLookup&&reference&&phone){setAutoLookup(false);void findOrder();}},[autoLookup,reference,phone]);
  useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t);},[]);
  useEffect(()=>{if(!order)return;const t=setInterval(async()=>{try{const res=await fetch("/api/orders/track",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reference,phone:normalizedPhone})});if(res.ok)setOrder(await res.json());}catch{}},15000);return()=>clearInterval(t);},[order?.id,reference,normalizedPhone]);
  const reset=()=>{setOrder(null);setError("");};
