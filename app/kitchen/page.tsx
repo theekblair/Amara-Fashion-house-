@@ -42,13 +42,13 @@ export default function Kitchen(){
   }catch{}
  }
  useEffect(()=>{const unlock=()=>unlockBell();window.addEventListener("pointerdown",unlock);window.addEventListener("keydown",unlock);return()=>{window.removeEventListener("pointerdown",unlock);window.removeEventListener("keydown",unlock);};},[]);
+ const shouldRing=!!token&&(pending>0||working>0||awaitingPayment>0||overdue>0);
  useEffect(()=>{
   const ctx=audioCtx.current,buffer=bellBuffer.current;
-  const shouldRing=!!token&&(pending>0||working>0||awaitingPayment>0||overdue>0);
   if(!audioReady||!ctx||!buffer||!shouldRing)return;
   const source=ctx.createBufferSource();source.buffer=buffer;source.loop=true;source.connect(ctx.destination);source.start();bellSource.current=source;
   return()=>{try{source.stop();}catch{}source.disconnect();bellSource.current=null;};
- },[audioReady,token,pending>0,working>0,awaitingPayment>0,overdue>0]);
+ },[audioReady,shouldRing]);
 
 
  const call=useCallback(async(action:string,extra:object={},t=token)=>{const r=await fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{})},body:JSON.stringify({action,...extra})});const d=await r.json();if(!r.ok)throw Error(d.error||"Request failed");return d;},[token]);
