@@ -20,14 +20,36 @@ export default function Kitchen(){
  const overdue=orders.filter(o=>o.status==="preparing"&&o.prep_ends_at&&Date.parse(o.prep_ends_at)<=now).length;
  const approvedOrders=orders.filter(o=>payments.some(p=>p.order_id===o.id&&p.status==="verified"));
  const pending=approvedOrders.filter(o=>o.status==="pending").length;
+ const working=approvedOrders.filter(o=>o.status==="preparing").length;
  const awaitingPayment=payments.filter(p=>p.status==="pending"||p.status==="cash_due").length;
  const bell=useRef<HTMLAudioElement|null>(null);
  const [restoring,setRestoring]=useState(true);
  useEffect(()=>{if(!token||!("serviceWorker" in navigator)||!("Notification" in window))return;let active=true;void navigator.serviceWorker.getRegistration("/kitchen").then(async reg=>{if(reg&&Notification.permission==="granted"&&await reg.pushManager.getSubscription()&&active)PS("Notifications enabled on this device.");}).catch(()=>{});return()=>{active=false;};},[token]);
  useEffect(()=>{let active=true;fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"restore"})}).then(async r=>{if(r.ok){const d=await r.json();if(active)T(d.token);}}).catch(()=>{}).finally(()=>{if(active)setRestoring(false);});return()=>{active=false;};},[]);
  useEffect(()=>{if(!token)return;const timer=setInterval(()=>{fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"restore"})}).then(async r=>{if(r.ok){const d=await r.json();T(d.token);}}).catch(()=>{});},45*60*1000);return()=>clearInterval(timer);},[token]);
- useEffect(()=>{const a=new Audio("/School_Bell_Sound_Effect%28256k%29.mp3");a.loop=true;a.preload="auto";bell.current=a;return()=>{a.pause();bell.current=null;};},[]);
- useEffect(()=>{const a=bell.current;if(!a)return;if(!token||(!pending&&!awaitingPayment&&!overdue)){a.pause();a.currentTime=0;return;}void a.play().catch(()=>{});return()=>{a.pause();a.currentTime=0;};},[token,pending,awaitingPayment,overdue]);
+
+ const audioCtx=useRef<AudioContext|null>(null);
+ const bellBuffer=useRef<AudioBuffer|null>(null);
+ const bellSource=useRef<AudioBufferSourceNode|null>(null);
+ const [audioReady,AR]=useState(false);
+ function unlockBell(){
+  try{
+   const ctx=audioCtx.current??new AudioContext();audioCtx.current=ctx;
+   void ctx.resume().then(async()=>{
+    if(!bellBuffer.current){const res=await fetch("/School_Bell_Sound_Effect%28256k%29.mp3");if(!res.ok)throw Error("Bell unavailable");bellBuffer.current=await ctx.decodeAudioData(await res.arrayBuffer());}
+    AR(true);
+   }).catch(()=>{});
+  }catch{}
+ }
+ useEffect(()=>{const unlock=()=>unlockBell();window.addEventListener("pointerdown",unlock);window.addEventListener("keydown",unlock);return()=>{window.removeEventListener("pointerdown",unlock);window.removeEventListener("keydown",unlock);};},[]);
+ useEffect(()=>{
+  const ctx=audioCtx.current,buffer=bellBuffer.current;
+  const shouldRing=!!token&&(pending>0||working>0||awaitingPayment>0||overdue>0);
+  if(!audioReady||!ctx||!buffer||!shouldRing)return;
+  const source=ctx.createBufferSource();source.buffer=buffer;source.loop=true;source.connect(ctx.destination);source.start();bellSource.current=source;
+  return()=>{try{source.stop();}catch{}source.disconnect();bellSource.current=null;};
+ },[audioReady,token,pending>0,working>0,awaitingPayment>0,overdue>0]);
+
 
  const call=useCallback(async(action:string,extra:object={},t=token)=>{const r=await fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{})},body:JSON.stringify({action,...extra})});const d=await r.json();if(!r.ok)throw Error(d.error||"Request failed");return d;},[token]);
  const refresh=useCallback(async()=>{try{const [d,m,st,p]=await Promise.all([call("list"),fetch("/api/menu",{cache:"no-store"}).then(r=>r.json()),fetch("/api/restaurant-status",{cache:"no-store"}).then(r=>r.json()),call("payment_list")]);if(Array.isArray(p))SP(p);if(Array.isArray(m))MI(m);if(typeof st.is_open==="boolean")RO(st.is_open);const list:Order[]=Array.isArray(d.data)?d.data:[];if(Array.isArray(p)&&p.some((x:Payment)=>x.status==="pending"||x.status==="cash_due"))N("Payment awaiting verification");else if(list.some(o=>o.status==="pending"&&Array.isArray(p)&&p.some((x:Payment)=>x.order_id===o.id&&x.status==="verified")))N("Paid order waiting to be worked on");else N("");seen.current=new Set(list.map(o=>o.id));O(list);X("");}catch(e){X(e instanceof Error?e.message:"Unable to refresh");}},[call]);
@@ -52,7 +74,7 @@ export default function Kitchen(){
    PS("Notifications enabled on this device.");
   }catch(e){PS("");X(e instanceof Error?e.message:"Could not enable notifications.");}
  }
- async function login(e:React.FormEvent){e.preventDefault();const a=bell.current;if(a){a.muted=false;void a.play().then(()=>{a.pause();a.currentTime=0;}).catch(()=>{});} B(true);try{const d=await call("login",{email,password},"");T(d.token);P("");X("");}catch(e){X(e instanceof Error?e.message:"Login failed");}finally{B(false);}}
+ async function login(e:React.FormEvent){e.preventDefault();unlockBell(); B(true);try{const d=await call("login",{email,password},"");T(d.token);P("");X("");}catch(e){X(e instanceof Error?e.message:"Login failed");}finally{B(false);}}
  async function run(action:string,extra:object){B(true);try{const d=await call(action,extra);if(!d.data)throw Error(action==="collect"?"Incorrect or expired pickup code. Try again or issue a replacement.":"Action could not be completed");await refresh();}catch(e){X(e instanceof Error?e.message:"Action failed");}finally{B(false);}}
  function signout(){void fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});T("");O([]);SP([]);seen.current=null;N("");X("");}
  const groups=["All","Pending","Preparing","Ready","Dispatched","Completed"];
