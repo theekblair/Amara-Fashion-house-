@@ -11,14 +11,15 @@ export default function Kitchen(){
 
  const [menuItems,MI]=useState<MenuItem[]>([]),[restaurantOpen,RO]=useState(true),[controlsBusy,CB]=useState(false);
  const [payments,SP]=useState<Payment[]>([]);
- const [tab,setTab]=useState<"Orders"|"Payments"|"Controls">("Orders");
+ const [tab,setTab]=useState<"Orders"|"Payments"|"Controls">("Payments");
  const [collectionCodes,CC]=useState<Record<string,string>>({});
  const [riders,SR]=useState<Record<string,{name:string,phone:string}>>({});
  const seen=useRef<Set<string>|null>(null);
  const [now,setNow]=useState(Date.now()),[delayM,D]=useState<Record<string,number>>({}),[reasons,R]=useState<Record<string,string>>({});
  useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t);},[]);
  const overdue=orders.filter(o=>o.status==="preparing"&&o.prep_ends_at&&Date.parse(o.prep_ends_at)<=now).length;
- const pending=orders.filter(o=>o.status==="pending").length;
+ const approvedOrders=orders.filter(o=>payments.some(p=>p.order_id===o.id&&p.status==="verified"));
+ const pending=approvedOrders.filter(o=>o.status==="pending").length;
  const bell=useRef<HTMLAudioElement|null>(null);
  const [restoring,setRestoring]=useState(true);
  useEffect(()=>{if(!token||!("serviceWorker" in navigator)||!("Notification" in window))return;let active=true;void navigator.serviceWorker.getRegistration("/kitchen").then(async reg=>{if(reg&&Notification.permission==="granted"&&await reg.pushManager.getSubscription()&&active)PS("Notifications enabled on this device.");}).catch(()=>{});return()=>{active=false;};},[token]);
@@ -28,7 +29,7 @@ export default function Kitchen(){
  useEffect(()=>{const a=bell.current;if(!a)return;if(!token||(!pending&&!overdue)){a.pause();a.currentTime=0;return;}void a.play().catch(()=>{});return()=>{a.pause();a.currentTime=0;};},[token,pending,overdue]);
 
  const call=useCallback(async(action:string,extra:object={},t=token)=>{const r=await fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{})},body:JSON.stringify({action,...extra})});const d=await r.json();if(!r.ok)throw Error(d.error||"Request failed");return d;},[token]);
- const refresh=useCallback(async()=>{try{const [d,m,st,p]=await Promise.all([call("list"),fetch("/api/menu",{cache:"no-store"}).then(r=>r.json()),fetch("/api/restaurant-status",{cache:"no-store"}).then(r=>r.json()),call("payment_list")]);if(Array.isArray(p))SP(p);if(Array.isArray(m))MI(m);if(typeof st.is_open==="boolean")RO(st.is_open);const list:Order[]=Array.isArray(d.data)?d.data:[];if(list.some(o=>o.status==="pending"))N("New order waiting");else N("");seen.current=new Set(list.map(o=>o.id));O(list);X("");}catch(e){X(e instanceof Error?e.message:"Unable to refresh");}},[call]);
+ const refresh=useCallback(async()=>{try{const [d,m,st,p]=await Promise.all([call("list"),fetch("/api/menu",{cache:"no-store"}).then(r=>r.json()),fetch("/api/restaurant-status",{cache:"no-store"}).then(r=>r.json()),call("payment_list")]);if(Array.isArray(p))SP(p);if(Array.isArray(m))MI(m);if(typeof st.is_open==="boolean")RO(st.is_open);const list:Order[]=Array.isArray(d.data)?d.data:[];if(list.some(o=>o.status==="pending"&&Array.isArray(p)&&p.some((x:Payment)=>x.order_id===o.id&&x.status==="verified")))N("New paid order waiting");else N("");seen.current=new Set(list.map(o=>o.id));O(list);X("");}catch(e){X(e instanceof Error?e.message:"Unable to refresh");}},[call]);
  useEffect(()=>{if(!token)return;refresh();const timer=setInterval(refresh,5000);return()=>clearInterval(timer);},[token,refresh]);
  useEffect(()=>{if("serviceWorker" in navigator){void navigator.serviceWorker.register("/kitchen-sw.js",{scope:"/kitchen"}).catch(()=>{});}},[]);
 
@@ -55,10 +56,10 @@ export default function Kitchen(){
  function signout(){void fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});T("");O([]);SP([]);seen.current=null;N("");X("");}
  const groups=["All","Pending","Preparing","Ready","Dispatched","Completed"];
  const matches=(o:Order,g:string)=>g==="All"||o.status===(g==="Completed"?(o.fulfillment==="pickup"?"collected":"delivered"):g.toLowerCase());
- const shown=orders.filter(o=>matches(o,filter));
+ const shown=approvedOrders.filter(o=>matches(o,filter));
  return <main className="kitchen"><div className="kitchen-top"><div className="brand"><span className="mark">E</span><div>EMBER <small>KITCHEN · STAFF</small></div></div></div>
- {restoring?<p>Opening kitchen…</p>:!token?<section className="kitchen-login"><span className="eyebrow">STAFF AREA</span><h2>Kitchen sign in</h2><p>Sign in to manage incoming orders.</p><form onSubmit={login}><label htmlFor="staff-email">Email</label><input id="staff-email" type="email" required value={email} onChange={e=>E(e.target.value)}/><label htmlFor="staff-password">Password</label><input id="staff-password" type="password" required value={password} onChange={e=>P(e.target.value)}/><button className="send" disabled={busy}>{busy?"Signing in…":"Sign in"}</button></form>{error&&<p role="alert">{error}</p>}</section>:<>
- <div className="kitchen-heading"><div><span className="eyebrow">STAFF DASHBOARD</span><h2>Kitchen orders</h2><p>Orders refresh every 5 seconds.</p></div><div className="kitchen-actions"><button className="outline" onClick={signout}>Sign out</button></div></div>
+ {restoring?<p>Opening kitchen…</p>:!token?<section className="kitchen-login"><span className="eyebrow">STAFF AREA</span><h2>Kitchen sign in</h2><p>Sign in to verify payments and manage approved orders.</p><form onSubmit={login}><label htmlFor="staff-email">Email</label><input id="staff-email" type="email" required value={email} onChange={e=>E(e.target.value)}/><label htmlFor="staff-password">Password</label><input id="staff-password" type="password" required value={password} onChange={e=>P(e.target.value)}/><button className="send" disabled={busy}>{busy?"Signing in…":"Sign in"}</button></form>{error&&<p role="alert">{error}</p>}</section>:<>
+ <div className="kitchen-heading"><div><span className="eyebrow">STAFF DASHBOARD</span><h2>Kitchen orders</h2><p>Payments must be verified before orders enter the kitchen queue. Refreshes every 5 seconds.</p></div><div className="kitchen-actions"><button className="outline" onClick={signout}>Sign out</button></div></div>
  {overdue>0&&<p role="alert" className="order-warning">🔔 {overdue} preparation order(s) overdue</p>}{error&&<p role="alert">{error}</p>}{notice&&<p role="alert" className="order-warning">🔔 {notice} · {pendingCount} pending</p>}{pushStatus!=="Notifications enabled on this device."&&<section className="kitchen-login kitchen-alert-setup" style={{marginBottom:12}}><h3>Order alerts</h3><p>Enable notifications once on this device to receive new-order alerts even when the kitchen page is closed.</p><button className="send" disabled={busy||pushStatus.startsWith("Setting")} onClick={enableNotifications}>{pushStatus==="Notifications enabled on this device."?"Notifications enabled":"Enable notifications on this device"}</button>{pushStatus&&<p role="status">{pushStatus}</p>}</section>}
  <nav className="staff-tabs" aria-label="Dashboard sections">{(["Orders","Payments","Controls"] as const).map(t=><button key={t} aria-current={tab===t?"page":undefined} className={tab===t?"active":""} onClick={()=>setTab(t)}>{t}</button>)}</nav>
  {tab==="Payments"&&<KitchenPayments token={token} orders={orders}/>}
@@ -66,7 +67,7 @@ export default function Kitchen(){
  <details className="kitchen-settings kitchen-disclosure"><summary>Restaurant controls &amp; menu availability</summary><h3>Restaurant controls</h3><p>Customer ordering is currently <strong>{restaurantOpen?"OPEN":"CLOSED"}</strong>.</p><button className="send" disabled={controlsBusy} onClick={()=>control("restaurant",{isOpen:!restaurantOpen})}>{restaurantOpen?"Close restaurant to new orders":"Reopen restaurant for orders"}</button><h3>Menu availability</h3>{menuItems.map(item=><div key={item.id} className="line"><div><b>{item.name}</b><small>{item.category}</small></div><button className="outline" disabled={controlsBusy} onClick={()=>control("soldout",{itemId:item.id,soldOut:!item.sold_out})}>{item.sold_out?"Mark available":"Mark sold out"}</button></div>)}</details></>}
  {tab==="Orders"&&<>
  <h3 className="kitchen-section-title">Order queue</h3>
- <div className="kitchen-stats">{groups.slice(1).map(g=><button key={g} className={filter===g?"selected":""} onClick={()=>V(g)}><strong>{orders.filter(o=>matches(o,g)).length}</strong><span>{g}</span></button>)}</div>
+ <div className="kitchen-stats">{groups.slice(1).map(g=><button key={g} className={filter===g?"selected":""} onClick={()=>V(g)}><strong>{approvedOrders.filter(o=>matches(o,g)).length}</strong><span>{g}</span></button>)}</div>
  <nav className="kitchen-filters">{groups.map(g=><button key={g} className={filter===g?"active":""} onClick={()=>V(g)}>{g}</button>)}</nav>
  {!shown.length&&<p className="kitchen-empty">No orders in this view.</p>}
  <div className="kitchen-grid">{shown.map(o=><article className="kitchen-card" key={o.id}>
