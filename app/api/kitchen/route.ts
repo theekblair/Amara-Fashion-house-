@@ -35,6 +35,12 @@ export async function POST(req:Request){
  else if(b.action==="renew"){fn="ember_phase5_renew";args={p_id:b.id};}
  else if(b.action==="collect"){fn="ember_collect";args={p_id:b.id,p_token:b.token};}
  else return NextResponse.json({error:"Invalid action"},{status:400});
+ if(b.action==="accept"){
+ const check=await fetch(url+"/rest/v1/rpc/ember_payment_staff_list",{method:"POST",headers:{apikey:key,Authorization:token,"Content-Type":"application/json"},body:"{}",cache:"no-store"});
+ if(!check.ok)return NextResponse.json({error:"Unable to verify payment"},{status:403});
+ const claims=await check.json();
+ if(!Array.isArray(claims)||!claims.some((p:{order_id:string;status:string})=>p.order_id===b.id&&p.status==="verified"))return NextResponse.json({error:"Verify payment before starting preparation."},{status:400});
+ }
  const r=await fetch(url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:key,Authorization:token,"Content-Type":"application/json"},body:JSON.stringify(args),cache:"no-store"});
  if(!r.ok)return NextResponse.json({error:"Staff action failed. Sign in again if needed."},{status:403});
  return NextResponse.json({data:await r.json()},{headers:{"Cache-Control":"no-store"}});
