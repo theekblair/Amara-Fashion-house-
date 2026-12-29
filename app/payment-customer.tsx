@@ -14,7 +14,7 @@ export default function PaymentCustomer({reference,phone,total,cancelled,complet
  <p>Amount due: <b>{money(total)}</b></p><form onSubmit={async e=>{e.preventDefault();B(true);E("");try{await api("submit",{method,transaction,sender,amount:method==="cash"?total:Number(amount)});C(await api("status"));}catch(e){E(e instanceof Error?e.message:"Unable to submit");}finally{B(false);}}}>
  <label>Payment method<select required value={method} onChange={e=>{M(e.target.value);E("");}}><option value="">Choose payment method</option><option value="mtn">MTN MoMo</option><option value="airtel">Airtel Money</option><option value="cash">Cash at handover</option></select></label>
  {(method==="mtn"||method==="airtel")&&<>
- {codes[method as "mtn"|"airtel"]?<p>Restaurant merchant code: <strong>{codes[method as "mtn"|"airtel"]}</strong>. Pay {money(total)} using your mobile money service, then enter the details below.</p>:<p>Merchant code not configured. Contact the kitchen before paying.</p>}
+ {codes[method as "mtn"|"airtel"]?<p>Restaurant merchant code: <strong>{codes[method as "mtn"|"airtel"]}</strong>. {codes[method as "mtn"|"airtel"].startsWith("DEMO-")?"Demo code only — do not send real money.":"Pay "+money(total)+" using your mobile money service, then enter the details below."}</p>:<p>Merchant code not configured. Contact the kitchen before paying.</p>}
  <label>Transaction ID<input required minLength={4} maxLength={100} value={transaction} onChange={e=>T(e.target.value)}/></label>
  <label>Phone number used to pay<input required type="tel" value={sender} onChange={e=>S(e.target.value)} placeholder="07XXXXXXXX"/></label>
  <label>Amount paid (UGX)<input required type="number" min={1} value={amount} onChange={e=>A(e.target.value)}/></label>
