@@ -1,14 +1,17 @@
 "use client";
 import {useEffect,useState} from "react";
 type Claim={order_id:string;method:string;status:string;amount:number;transaction_id:string|null;sender_phone:string|null;verified_at:string|null};
-type Order={id:string;customer_name:string;customer_confirmed_at?:string|null;status:string};
+type Order={id:string;customer_name:string;customer_confirmed_at?:string|null;status:string;created_at:string};
 export default function KitchenPayments({token,orders}:{token:string;orders:Order[]}){
  const [claims,C]=useState<Claim[]>([]),[error,E]=useState(""),[busy,B]=useState("");
  async function call(action:string,extra:object={}){const r=await fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({action,...extra}),cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(d.error||"Payment request failed");return d.data;}
  async function refresh(){try{const d=await call("payment_list");if(Array.isArray(d))C(d);E("");}catch(e){E(e instanceof Error?e.message:"Could not load payments");}}
  useEffect(()=>{void refresh();const t=setInterval(()=>void refresh(),5000);return()=>clearInterval(t);},[token]);
  async function review(id:string){B(id);try{const ok=await call("payment_review",{id,approve:true});if(!ok)throw Error("Payment already reviewed or unavailable");await refresh();}catch(e){E(e instanceof Error?e.message:"Review failed");}finally{B("");}}
- const waiting=claims.filter(p=>p.status==="pending"||p.status==="cash_due");
+ const waiting=claims.filter(p=>p.status==="pending"||p.status==="cash_due").sort((a,b)=>{
+  const oa=orders.find(o=>o.id===a.order_id),ob=orders.find(o=>o.id===b.order_id);
+  return (Date.parse(oa?.created_at||"")||0)-(Date.parse(ob?.created_at||"")||0)||a.order_id.localeCompare(b.order_id);
+ });
  const other=claims.filter(p=>p.status!=="pending"&&p.status!=="cash_due");
 
  const renderClaim=(p:Claim)=>{const o=orders.find(o=>o.id===p.order_id);if(!o||o.customer_confirmed_at||o.status==="cancelled")return null;return <article className="kitchen-card" key={p.order_id}>
