@@ -9,6 +9,7 @@ export default function Kitchen(){
  const [email,E]=useState(""),[password,P]=useState(""),[token,T]=useState(""),[orders,O]=useState<Order[]>([]),[error,X]=useState(""),[notice,N]=useState(""),[fees,F]=useState<Record<string,string>>({}),[minutes,M]=useState<Record<string,number>>({}),[filter,V]=useState("All"),[busy,B]=useState(false),[pushStatus,PS]=useState("");
 
  const [menuItems,MI]=useState<MenuItem[]>([]),[restaurantOpen,RO]=useState(true),[controlsBusy,CB]=useState(false);
+ const [collectionCodes,CC]=useState<Record<string,string>>({});
  const [riders,SR]=useState<Record<string,{name:string,phone:string}>>({});
  const seen=useRef<Set<string>|null>(null);
  const [now,setNow]=useState(Date.now()),[delayM,D]=useState<Record<string,number>>({}),[reasons,R]=useState<Record<string,string>>({});
@@ -96,7 +97,7 @@ export default function Kitchen(){
  
 
  {o.status==="dispatched"&&<button disabled={busy} onClick={()=>run("update",{id:o.id,status:"delivered"})}>Mark delivered</button>}
- {o.fulfillment==="pickup"&&o.status==="ready"&&<>{o.pickup_display_token?<><div className="track-token"><span>PICKUP CODE</span><strong>{o.pickup_display_token}</strong><small>Match this with the customer’s code.</small></div><button disabled={busy} onClick={()=>run("collect",{id:o.id,token:o.pickup_display_token})}>Verify & collect</button></>:<p>Code expired or unavailable. Generate a new pickup code.</p>}</>}
+ {o.fulfillment==="pickup"&&o.status==="ready"&&<><label>Customer collection code<input inputMode="numeric" autoComplete="off" value={collectionCodes[o.id]??""} onChange={e=>CC(old=>({...old,[o.id]:e.target.value.trim()}))} placeholder="Enter code from customer"/></label><button disabled={busy||!collectionCodes[o.id]?.trim()} onClick={()=>run("collect",{id:o.id,token:collectionCodes[o.id]})}>Verify & collect</button></>}
  </div></>}
  </article>)}</div></>}
  </main>;
