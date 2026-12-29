@@ -1,3 +1,4 @@
+import {notifyKitchen} from "../kitchen-notify";
 import { NextResponse } from "next/server";
 export const dynamic="force-dynamic";
 export async function POST(req:Request){
@@ -16,6 +17,8 @@ export async function POST(req:Request){
  }else return NextResponse.json({error:"Invalid action"},{status:400});
  const r=await fetch(url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:key,"Content-Type":"application/json"},body:JSON.stringify(args),cache:"no-store"});
  if(!r.ok)return NextResponse.json({error:"Could not save payment. Check the amount and details, or contact the kitchen."},{status:400});
- return NextResponse.json(await r.json(),{headers:{"Cache-Control":"no-store"}});
+ const result=await r.json();
+ if(b.action==="submit")await notifyKitchen({id:reference});
+ return NextResponse.json(result,{headers:{"Cache-Control":"no-store"}});
  }catch{return NextResponse.json({error:"Payment request failed"},{status:500});}
 }
