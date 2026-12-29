@@ -48,7 +48,7 @@ export default function Kitchen(){
  function testBell(){
   const audio=bell.current;if(!audio)return;
   audio.loop=ringRef.current;
-  void audio.play().then(()=>{AR(true);AE("");}).catch(()=>{AR(false);AE("Bell could not play. Try again.");});
+  void audio.play().then(()=>{AR(true);AE("");if(!ringRef.current){window.setTimeout(()=>{if(!ringRef.current){audio.pause();audio.currentTime=0;}},3000);}}).catch(()=>{AR(false);AE("Bell could not play. Try again.");});
  }
  const call=useCallback(async(action:string,extra:object={},t=token)=>{const r=await fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{})},body:JSON.stringify({action,...extra})});const d=await r.json();if(!r.ok)throw Error(d.error||"Request failed");return d;},[token]);
  const refresh=useCallback(async()=>{try{const [d,m,st,p]=await Promise.all([call("list"),fetch("/api/menu",{cache:"no-store"}).then(r=>r.json()),fetch("/api/restaurant-status",{cache:"no-store"}).then(r=>r.json()),call("payment_list")]);if(Array.isArray(p))SP(p);if(Array.isArray(m))MI(m);if(typeof st.is_open==="boolean")RO(st.is_open);const list:Order[]=Array.isArray(d.data)?d.data:[];if(Array.isArray(p)&&p.some((x:Payment)=>x.status==="pending"||x.status==="cash_due"))N("Payment awaiting verification");else if(list.some(o=>o.status==="pending"&&Array.isArray(p)&&p.some((x:Payment)=>x.order_id===o.id&&x.status==="verified")))N("Paid order waiting to be worked on");else N("");seen.current=new Set(list.map(o=>o.id));O(list);X("");}catch(e){X(e instanceof Error?e.message:"Unable to refresh");}},[call]);
