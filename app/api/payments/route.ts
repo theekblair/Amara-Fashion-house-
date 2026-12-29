@@ -4,7 +4,7 @@ export async function POST(req:Request){
  try{
  const b=await req.json(),url=process.env.SUPABASE_URL,key=process.env.SUPABASE_PUBLISHABLE_KEY;
  if(!url||!key)return NextResponse.json({error:"Payments unavailable"},{status:503});
- if(b.action==="codes")return NextResponse.json({mtn:process.env.EMBER_MTN_MERCHANT_CODE||"",airtel:process.env.EMBER_AIRTEL_MERCHANT_CODE||""},{headers:{"Cache-Control":"no-store"}});
+ if(b.action==="codes")return NextResponse.json({mtn:process.env.EMBER_MTN_MERCHANT_CODE||"DEMO-MTN-001",airtel:process.env.EMBER_AIRTEL_MERCHANT_CODE||"DEMO-AIRTEL-002"},{headers:{"Cache-Control":"no-store"}});
  const reference=typeof b.reference==="string"?b.reference.trim().toUpperCase():"";
  const phone=typeof b.phone==="string"?b.phone.replace(/\D/g,"").replace(/^0/,"256"):"";
  if(!/^EMB-[A-F0-9]{8}$/.test(reference)||!/^256[347]\d{8}$/.test(phone))return NextResponse.json({error:"Enter your order reference and checkout phone."},{status:400});
