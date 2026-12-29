@@ -7,7 +7,7 @@ const money=(n:number)=>"UGX "+n.toLocaleString("en-UG");
 const shortOrder=(id:string)=>"EMB-"+id.slice(-8).toUpperCase();
 export default function Kitchen(){
  const [email,E]=useState(""),[password,P]=useState(""),[token,T]=useState(""),[orders,O]=useState<Order[]>([]),[error,X]=useState(""),[notice,N]=useState(""),[fees,F]=useState<Record<string,string>>({}),[minutes,M]=useState<Record<string,number>>({}),[filter,V]=useState("All"),[busy,B]=useState(false),[pushStatus,PS]=useState("");
- const [declines,SD]=useState<Record<string,string>>({});
+
  const [menuItems,MI]=useState<MenuItem[]>([]),[restaurantOpen,RO]=useState(true),[controlsBusy,CB]=useState(false);
  const [riders,SR]=useState<Record<string,{name:string,phone:string}>>({});
  const seen=useRef<Set<string>|null>(null);
@@ -92,7 +92,7 @@ export default function Kitchen(){
  </div>}
  {o.fulfillment==="pickup"&&["pending","preparing","ready"].includes(o.status)&&<div className="order-controls"><small>Pickup code expires: {o.pickup_expires_at?new Date(o.pickup_expires_at).toLocaleString():"—"}</small><button disabled={busy} onClick={()=>run("renew",{id:o.id})}>Generate new pickup code</button></div>}
  <div className="order-controls">
- {o.status==="pending"&&<><label>Preparation minutes<input type="number" min={1} max={180} value={minutes[o.id]??20} onChange={e=>M(old=>({...old,[o.id]:Number(e.target.value)}))}/></label><button disabled={busy} onClick={()=>{const m=minutes[o.id]??20;if(!Number.isInteger(m)||m<1||m>180){X("Enter 1–180 minutes");return;}run("accept",{id:o.id,minutes:m});}}>Accept & start</button><label>Decline reason<input value={declines[o.id]??""} maxLength={200} placeholder="Explain why the order is declined" onChange={e=>SD(old=>({...old,[o.id]:e.target.value}))}/></label><button disabled={busy||!declines[o.id]?.trim()} onClick={()=>run("decline",{id:o.id,reason:declines[o.id].trim()})}>Decline order</button></>}
+ {o.status==="pending"&&<><label>Preparation minutes<input type="number" min={1} max={180} value={minutes[o.id]??20} onChange={e=>M(old=>({...old,[o.id]:Number(e.target.value)}))}/></label><button disabled={busy} onClick={()=>{const m=minutes[o.id]??20;if(!Number.isInteger(m)||m<1||m>180){X("Enter 1–180 minutes");return;}run("accept",{id:o.id,minutes:m});}}>Accept & start</button></>}
  
 
  {o.status==="dispatched"&&<button disabled={busy} onClick={()=>run("update",{id:o.id,status:"delivered"})}>Mark delivered</button>}
