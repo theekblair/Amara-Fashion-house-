@@ -47,8 +47,17 @@ export default function Kitchen(){
  }
  useEffect(()=>{if(!token)return;const unlock=()=>{if(!audioContext.current||audioContext.current.state!=="running"||!audioSource.current)unlockBell();};window.addEventListener("pointerdown",unlock);window.addEventListener("keydown",unlock);const resume=()=>{if(document.visibilityState==="visible"&&audioContext.current?.state==="suspended")void audioContext.current.resume().catch(()=>AE("Tap the dashboard to restore the bell."));};document.addEventListener("visibilitychange",resume);return()=>{window.removeEventListener("pointerdown",unlock);window.removeEventListener("keydown",unlock);document.removeEventListener("visibilitychange",resume);};},[token]);
  const call=useCallback(async(action:string,extra:object={},t=token)=>{const r=await fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{})},body:JSON.stringify({action,...extra})});const d=await r.json();if(!r.ok)throw Error(d.error||"Request failed");return d;},[token]);
- const refresh=useCallback(async()=>{try{const [d,m,st,p]=await Promise.all([call("list"),fetch("/api/menu",{cache:"no-store"}).then(r=>r.json()),fetch("/api/restaurant-status",{cache:"no-store"}).then(r=>r.json()),call("payment_list")]);const claims:Payment[]=Array.isArray(p.data)?p.data:[];SP(claims);if(Array.isArray(m))MI(m);if(typeof st.is_open==="boolean")RO(st.is_open);const list:Order[]=Array.isArray(d.data)?d.data:[];if(claims.some((x:Payment)=>x.status==="pending"))N("Payment awaiting verification");else if(list.some(o=>o.status==="pending"&&claims.some((x:Payment)=>x.order_id===o.id&&x.status==="verified")))N("Paid order waiting to be worked on");else N("");seen.current=new Set(list.map(o=>o.id));O(list);X("");}catch(e){X(e instanceof Error?e.message:"Unable to refresh");}},[call]);
- useEffect(()=>{if(!token)return;refresh();const timer=setInterval(refresh,5000);return()=>clearInterval(timer);},[token,refresh]);
+ const refreshing=useRef(false);
+ const refresh=useCallback(async()=>{if(refreshing.current)return;refreshing.current=true;try{
+  const [d,p]=await Promise.all([call("list"),call("payment_list")]);
+  const claims:Payment[]=Array.isArray(p.data)?p.data:[];SP(claims);
+  const list:Order[]=Array.isArray(d.data)?d.data:[];
+  if(claims.some(x=>x.status==="pending"))N("Payment awaiting verification");
+  else if(list.some(o=>o.status==="pending"&&claims.some(x=>x.order_id===o.id&&x.status==="verified")))N("Paid order waiting to be worked on");else N("");
+  seen.current=new Set(list.map(o=>o.id));O(list);X("");
+ }catch(e){X(e instanceof Error?e.message:"Unable to refresh");}finally{refreshing.current=false;}},[call]);
+ useEffect(()=>{if(!token)return;void refresh();const timer=setInterval(()=>{if(document.visibilityState==="visible")void refresh();},5000);const resume=()=>{if(document.visibilityState==="visible")void refresh();};document.addEventListener("visibilitychange",resume);return()=>{clearInterval(timer);document.removeEventListener("visibilitychange",resume);};},[token,refresh]);
+ useEffect(()=>{if(!token||tab!=="Controls")return;let active=true;void Promise.all([fetch("/api/menu",{cache:"no-store"}).then(r=>r.json()),fetch("/api/restaurant-status",{cache:"no-store"}).then(r=>r.json())]).then(([m,st])=>{if(!active)return;if(Array.isArray(m))MI(m);if(typeof st.is_open==="boolean")RO(st.is_open);}).catch(()=>{if(active)X("Could not load restaurant controls");});return()=>{active=false;};},[token,tab,controlsBusy]);
  useEffect(()=>{if("serviceWorker" in navigator){void navigator.serviceWorker.register("/kitchen-sw.js",{scope:"/kitchen"}).catch(()=>{});}},[]);
 
  const pendingCount=pending;
