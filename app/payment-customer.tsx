@@ -1,0 +1,25 @@
+"use client";
+import {useEffect,useState} from "react";
+type Claim={method:string;status:string;amount:number;transaction_id?:string;sender_phone?:string;order_id?:string};
+const money=(n:number)=>"UGX "+n.toLocaleString("en-UG");
+export default function PaymentCustomer({reference,phone,total,cancelled,completed}:{reference:string;phone:string;total:number|null;cancelled:boolean;completed:boolean}){
+ const [claim,C]=useState<Claim|null>(null),[loaded,L]=useState(false),[codes,K]=useState({mtn:"",airtel:""}),[method,M]=useState(""),[transaction,T]=useState(""),[sender,S]=useState(""),[amount,A]=useState(""),[error,E]=useState(""),[busy,B]=useState(false);
+ async function api(action:string,extra:object={}){const r=await fetch("/api/payments",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,reference,phone,...extra}),cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(d.error||"Payment request failed");return d;}
+ useEffect(()=>{let live=true;const refresh=async()=>{try{const d=await api("status");if(live){C(d);L(true);}}catch{if(live)L(true);}};void refresh();void api("codes").then(d=>{if(live)K(d);}).catch(()=>{});const t=setInterval(refresh,15000);return()=>{live=false;clearInterval(t);};},[reference,phone]);
+ if(cancelled||completed)return null;
+ if(!loaded)return <p>Loading payment status…</p>;
+ if(claim&&claim.status!=="rejected")return <section className="track-detail-card"><h3>Payment</h3><p><b>{claim.status==="verified"?"Paid — verified":claim.status==="cash_due"?"Cash due at handover":"Awaiting kitchen verification"}</b></p><p>{money(claim.amount)} · {claim.method==="mtn"?"MTN MoMo":claim.method==="airtel"?"Airtel Money":"Cash"}</p>{claim.status==="pending"&&<p>The kitchen will check its merchant account before confirming.</p>}</section>;
+ return <section className="track-detail-card"><h3>Payment</h3>{claim?.status==="rejected"&&<p>Payment could not be verified. Check your details and resubmit, or contact the kitchen.</p>}
+ {total==null?<p>Wait for the kitchen to confirm the delivery fee before paying.</p>:<>
+ <p>Amount due: <b>{money(total)}</b></p><form onSubmit={async e=>{e.preventDefault();B(true);E("");try{await api("submit",{method,transaction,sender,amount:method==="cash"?total:Number(amount)});C(await api("status"));}catch(e){E(e instanceof Error?e.message:"Unable to submit");}finally{B(false);}}}>
+ <label>Payment method<select required value={method} onChange={e=>{M(e.target.value);E("");}}><option value="">Choose payment method</option><option value="mtn">MTN MoMo</option><option value="airtel">Airtel Money</option><option value="cash">Cash at handover</option></select></label>
+ {(method==="mtn"||method==="airtel")&&<>
+ {codes[method as "mtn"|"airtel"]?<p>Restaurant merchant code: <strong>{codes[method as "mtn"|"airtel"]}</strong>. Pay {money(total)} using your mobile money service, then enter the details below.</p>:<p>Merchant code not configured. Contact the kitchen before paying.</p>}
+ <label>Transaction ID<input required minLength={4} maxLength={100} value={transaction} onChange={e=>T(e.target.value)}/></label>
+ <label>Phone number used to pay<input required type="tel" value={sender} onChange={e=>S(e.target.value)} placeholder="07XXXXXXXX"/></label>
+ <label>Amount paid (UGX)<input required type="number" min={1} value={amount} onChange={e=>A(e.target.value)}/></label>
+ </>}
+ {error&&<p role="alert">{error}</p>}
+ <button className="track-submit" disabled={busy||!method||((method==="mtn"||method==="airtel")&&!codes[method as "mtn"|"airtel"])}>{busy?"Submitting…":method==="cash"?"Choose cash":"Submit payment for verification"}</button>
+ </form></>}</section>;
+}
