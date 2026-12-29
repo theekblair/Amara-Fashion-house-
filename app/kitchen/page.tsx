@@ -22,34 +22,30 @@ export default function Kitchen(){
  const pending=approvedOrders.filter(o=>o.status==="pending").length;
  const working=approvedOrders.filter(o=>o.status==="preparing").length;
  const awaitingPayment=payments.filter(p=>p.status==="pending"||p.status==="cash_due").length;
- const bell=useRef<HTMLAudioElement|null>(null);
  const [restoring,setRestoring]=useState(true);
  useEffect(()=>{if(!token||!("serviceWorker" in navigator)||!("Notification" in window))return;let active=true;void navigator.serviceWorker.getRegistration("/kitchen").then(async reg=>{if(reg&&Notification.permission==="granted"&&await reg.pushManager.getSubscription()&&active)PS("Notifications enabled on this device.");}).catch(()=>{});return()=>{active=false;};},[token]);
  useEffect(()=>{let active=true;fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"restore"})}).then(async r=>{if(r.ok){const d=await r.json();if(active)T(d.token);}}).catch(()=>{}).finally(()=>{if(active)setRestoring(false);});return()=>{active=false;};},[]);
  useEffect(()=>{if(!token)return;const timer=setInterval(()=>{fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"restore"})}).then(async r=>{if(r.ok){const d=await r.json();T(d.token);}}).catch(()=>{});},45*60*1000);return()=>clearInterval(timer);},[token]);
 
- const [audioReady,AR]=useState(false),[audioError,AE]=useState("");
+ const audioContext=useRef<AudioContext|null>(null);
+ const audioBuffer=useRef<AudioBuffer|null>(null);
+ const audioSource=useRef<AudioBufferSourceNode|null>(null);
+ const audioGain=useRef<GainNode|null>(null);
  const ringRef=useRef(false);
- const shouldRing=!!token&&(pending>0||working>0||awaitingPayment>0||overdue>0);
- useEffect(()=>{ringRef.current=shouldRing;
-  const audio=bell.current;if(!audio)return;
-  if(!shouldRing){audio.pause();audio.currentTime=0;return;}
-  if(audioReady){audio.loop=true;void audio.play().catch(()=>{AR(false);AE("Tap Enable bell to restore sound.");});}
- },[audioReady,shouldRing,token]);
+ const [audioError,AE]=useState("");
+ const shouldRing=!!token&&(payments.some(p=>p.status==="pending"||p.status==="cash_due")||orders.some(o=>!["delivered","collected","cancelled"].includes(o.status)&&payments.some(p=>p.order_id===o.id&&p.status==="verified")));
+ useEffect(()=>{ringRef.current=shouldRing;const ctx=audioContext.current,gain=audioGain.current;if(ctx&&gain)gain.gain.setValueAtTime(shouldRing?1:0,ctx.currentTime);},[shouldRing]);
  function unlockBell(){
-  const audio=bell.current;if(!audio)return;
-  audio.loop=true;
-  // Start playback directly from the staff tap so mobile browsers allow sound.
-  void audio.play().then(()=>{
-   if(!ringRef.current){audio.pause();audio.currentTime=0;}
-   AR(true);AE("");
-  }).catch(()=>{AR(false);AE("Bell could not play. Check device volume and try again.");});
+  try{
+   const ctx=audioContext.current??new AudioContext();audioContext.current=ctx;
+   void ctx.resume().then(async()=>{
+    if(!audioBuffer.current){const res=await fetch("/Realbell.mp4");if(!res.ok)throw Error("Bell audio unavailable");audioBuffer.current=await ctx.decodeAudioData(await res.arrayBuffer());}
+    if(!audioSource.current){const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=audioBuffer.current;source.loop=true;gain.gain.value=ringRef.current?1:0;source.connect(gain);gain.connect(ctx.destination);source.start();audioSource.current=source;audioGain.current=gain;}
+    AE("");
+   }).catch(()=>AE("Bell audio could not start. Tap the dashboard to retry."));
+  }catch{AE("Bell audio is unavailable on this browser.");}
  }
- function testBell(){
-  const audio=bell.current;if(!audio)return;
-  audio.loop=ringRef.current;
-  void audio.play().then(()=>{AR(true);AE("");if(!ringRef.current){window.setTimeout(()=>{if(!ringRef.current){audio.pause();audio.currentTime=0;}},3000);}}).catch(()=>{AR(false);AE("Bell could not play. Try again.");});
- }
+ useEffect(()=>{if(!token)return;const unlock=()=>{if(!audioContext.current||audioContext.current.state!=="running"||!audioSource.current)unlockBell();};window.addEventListener("pointerdown",unlock);window.addEventListener("keydown",unlock);const resume=()=>{if(document.visibilityState==="visible"&&audioContext.current?.state==="suspended")void audioContext.current.resume().catch(()=>AE("Tap the dashboard to restore the bell."));};document.addEventListener("visibilitychange",resume);return()=>{window.removeEventListener("pointerdown",unlock);window.removeEventListener("keydown",unlock);document.removeEventListener("visibilitychange",resume);};},[token]);
  const call=useCallback(async(action:string,extra:object={},t=token)=>{const r=await fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{})},body:JSON.stringify({action,...extra})});const d=await r.json();if(!r.ok)throw Error(d.error||"Request failed");return d;},[token]);
  const refresh=useCallback(async()=>{try{const [d,m,st,p]=await Promise.all([call("list"),fetch("/api/menu",{cache:"no-store"}).then(r=>r.json()),fetch("/api/restaurant-status",{cache:"no-store"}).then(r=>r.json()),call("payment_list")]);const claims:Payment[]=Array.isArray(p.data)?p.data:[];SP(claims);if(Array.isArray(m))MI(m);if(typeof st.is_open==="boolean")RO(st.is_open);const list:Order[]=Array.isArray(d.data)?d.data:[];if(claims.some((x:Payment)=>x.status==="pending"||x.status==="cash_due"))N("Payment awaiting verification");else if(list.some(o=>o.status==="pending"&&claims.some((x:Payment)=>x.order_id===o.id&&x.status==="verified")))N("Paid order waiting to be worked on");else N("");seen.current=new Set(list.map(o=>o.id));O(list);X("");}catch(e){X(e instanceof Error?e.message:"Unable to refresh");}},[call]);
  useEffect(()=>{if(!token)return;refresh();const timer=setInterval(refresh,5000);return()=>clearInterval(timer);},[token,refresh]);
@@ -80,10 +76,9 @@ export default function Kitchen(){
  const matches=(o:Order,g:string)=>g==="All"||o.status===(g==="Completed"?(o.fulfillment==="pickup"?"collected":"delivered"):g.toLowerCase());
  const shown=approvedOrders.filter(o=>matches(o,filter));
  return <main className="kitchen"><div className="kitchen-top"><div className="brand"><span className="mark">E</span><div>EMBER <small>KITCHEN · STAFF</small></div></div></div>
- <audio ref={bell} src="/Realbell.mp4" preload="auto" loop onError={()=>AE("Bell audio could not load.")}/>
  {restoring?<p>Opening kitchen…</p>:!token?<section className="kitchen-login"><span className="eyebrow">STAFF AREA</span><h2>Kitchen sign in</h2><p>Sign in to verify payments and manage approved orders.</p><form onSubmit={login}><label htmlFor="staff-email">Email</label><input id="staff-email" type="email" required value={email} onChange={e=>E(e.target.value)}/><label htmlFor="staff-password">Password</label><input id="staff-password" type="password" required value={password} onChange={e=>P(e.target.value)}/><button className="send" disabled={busy}>{busy?"Signing in…":"Sign in"}</button></form>{error&&<p role="alert">{error}</p>}</section>:<>
  <div className="kitchen-heading"><div><span className="eyebrow">STAFF DASHBOARD</span><h2>Kitchen orders</h2><p>Payments must be verified before orders enter the kitchen queue. Refreshes every 5 seconds.</p></div><div className="kitchen-actions"><button className="outline" onClick={signout}>Sign out</button></div></div>
- <section className="kitchen-login" style={{marginBottom:12}}><h3>Kitchen bell</h3><p>{audioReady?"Bell enabled on this device.":"Enable the bell to hear new payment submissions."}</p><button className="send" onClick={unlockBell}>{audioReady?"Enable bell again":"Enable bell"}</button> <button className="outline" onClick={testBell}>Test bell</button>{audioError&&<p role="alert">{audioError}</p>}</section>
+ {audioError&&<p role="alert">{audioError}</p>}
  {overdue>0&&<p role="alert" className="order-warning">🔔 {overdue} preparation order(s) overdue</p>}{error&&<p role="alert">{error}</p>}{notice&&<p role="alert" className="order-warning">🔔 {notice} · {pendingCount} pending</p>}{pushStatus!=="Notifications enabled on this device."&&<section className="kitchen-login kitchen-alert-setup" style={{marginBottom:12}}><h3>Order alerts</h3><p>Enable notifications once on this device to receive new-order alerts even when the kitchen page is closed.</p><button className="send" disabled={busy||pushStatus.startsWith("Setting")} onClick={enableNotifications}>{pushStatus==="Notifications enabled on this device."?"Notifications enabled":"Enable notifications on this device"}</button>{pushStatus&&<p role="status">{pushStatus}</p>}</section>}
  <nav className="staff-tabs" aria-label="Dashboard sections">{(["Orders","Payments","Controls"] as const).map(t=><button key={t} aria-current={tab===t?"page":undefined} className={tab===t?"active":""} onClick={()=>setTab(t)}>{t}</button>)}</nav>
  {tab==="Payments"&&<KitchenPayments token={token} orders={orders}/>}
