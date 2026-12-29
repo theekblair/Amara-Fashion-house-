@@ -8,9 +8,10 @@ export default function KitchenPayments({token,orders}:{token:string;orders:Orde
  async function refresh(){try{const d=await call("payment_list");if(Array.isArray(d))C(d);E("");}catch(e){E(e instanceof Error?e.message:"Could not load payments");}}
  useEffect(()=>{void refresh();const t=setInterval(()=>void refresh(),5000);return()=>clearInterval(t);},[token]);
  async function review(id:string){B(id);try{const ok=await call("payment_review",{id,approve:true});if(!ok)throw Error("Payment already reviewed or unavailable");await refresh();}catch(e){E(e instanceof Error?e.message:"Review failed");}finally{B("");}}
- return <section className="kitchen-settings"><h3>Payment verification</h3><p>Check the merchant account for the exact transaction, sender and amount before confirming. A customer claim is not proof of payment.</p>{error&&<p role="alert">{error}</p>}
- {!claims.length&&<p>No payment claims yet.</p>}
- {claims.map(p=>{const o=orders.find(o=>o.id===p.order_id);if(!o||o.customer_confirmed_at||o.status==="cancelled")return null;return <article className="kitchen-card" key={p.order_id}>
+ const waiting=claims.filter(p=>p.status==="pending"||p.status==="cash_due");
+ const other=claims.filter(p=>p.status!=="pending"&&p.status!=="cash_due");
+
+ const renderClaim=(p:Claim)=>{const o=orders.find(o=>o.id===p.order_id);if(!o||o.customer_confirmed_at||o.status==="cancelled")return null;return <article className="kitchen-card" key={p.order_id}>
  <h4>{o.customer_name} · EMB-{p.order_id.replace(/-/g,"").slice(-8).toUpperCase()}</h4>
  <p><b>Status:</b> {p.status==="verified"?"Paid — verified":p.status==="cash_due"?"Cash due at handover":p.status==="rejected"?"Claim rejected":"Awaiting verification"}</p>
  <p><b>Method:</b> {p.method==="mtn"?"MTN MoMo":p.method==="airtel"?"Airtel Money":"Cash"}</p>
@@ -18,5 +19,6 @@ export default function KitchenPayments({token,orders}:{token:string;orders:Orde
  {p.transaction_id&&<p><b>Transaction ID:</b> {p.transaction_id}</p>}{p.sender_phone&&<p><b>Sender:</b> {p.sender_phone}</p>}
  {p.verified_at&&<p>Verified: {new Date(p.verified_at).toLocaleString()}</p>}
  {(p.status==="pending"||p.status==="cash_due")&&<div className="order-controls"><button disabled={!!busy} onClick={()=>review(p.order_id)}>{p.method==="cash"?"Confirm cash received":"Confirm payment received"}</button><p>If details do not match, leave pending and contact the customer.</p></div>}
- </article>;})}</section>;
+ </article>;};
+ return <section className="kitchen-settings"><h3>Payment verification · {waiting.length} waiting</h3><p>Match the transaction, sender and amount in the merchant account before confirming.</p>{error&&<p role="alert">{error}</p>}{!waiting.length&&<p>No payments awaiting verification.</p>}<div className="kitchen-grid">{waiting.map(renderClaim)}</div>{other.length>0&&<details className="kitchen-disclosure"><summary>Reviewed payments ({other.length})</summary><div className="kitchen-grid">{other.map(renderClaim)}</div></details>}</section>;
 }
