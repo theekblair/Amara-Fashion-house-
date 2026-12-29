@@ -28,29 +28,28 @@ export default function Kitchen(){
  useEffect(()=>{let active=true;fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"restore"})}).then(async r=>{if(r.ok){const d=await r.json();if(active)T(d.token);}}).catch(()=>{}).finally(()=>{if(active)setRestoring(false);});return()=>{active=false;};},[]);
  useEffect(()=>{if(!token)return;const timer=setInterval(()=>{fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"restore"})}).then(async r=>{if(r.ok){const d=await r.json();T(d.token);}}).catch(()=>{});},45*60*1000);return()=>clearInterval(timer);},[token]);
 
- const audioCtx=useRef<AudioContext|null>(null);
- const bellBuffer=useRef<AudioBuffer|null>(null);
- const bellSource=useRef<AudioBufferSourceNode|null>(null);
- const [audioReady,AR]=useState(false);
- function unlockBell(){
-  try{
-   const ctx=audioCtx.current??new AudioContext();audioCtx.current=ctx;
-   void ctx.resume().then(async()=>{
-    if(!bellBuffer.current){const res=await fetch("/Realbell.mp4");if(!res.ok)throw Error("Bell unavailable");bellBuffer.current=await ctx.decodeAudioData(await res.arrayBuffer());}
-    AR(true);
-   }).catch(()=>{});
-  }catch{}
- }
- useEffect(()=>{const unlock=()=>unlockBell();window.addEventListener("pointerdown",unlock);window.addEventListener("keydown",unlock);return()=>{window.removeEventListener("pointerdown",unlock);window.removeEventListener("keydown",unlock);};},[]);
+ const [audioReady,AR]=useState(false),[audioError,AE]=useState("");
+ const ringRef=useRef(false);
  const shouldRing=!!token&&(pending>0||working>0||awaitingPayment>0||overdue>0);
- useEffect(()=>{
-  const ctx=audioCtx.current,buffer=bellBuffer.current;
-  if(!audioReady||!ctx||!buffer||!shouldRing)return;
-  const source=ctx.createBufferSource();source.buffer=buffer;source.loop=true;source.connect(ctx.destination);source.start();bellSource.current=source;
-  return()=>{try{source.stop();}catch{}source.disconnect();bellSource.current=null;};
- },[audioReady,shouldRing]);
-
-
+ useEffect(()=>{ringRef.current=shouldRing;
+  const audio=bell.current;if(!audio)return;
+  if(!shouldRing){audio.pause();audio.currentTime=0;return;}
+  if(audioReady){audio.loop=true;void audio.play().catch(()=>{AR(false);AE("Tap Enable bell to restore sound.");});}
+ },[audioReady,shouldRing,token]);
+ function unlockBell(){
+  const audio=bell.current;if(!audio)return;
+  audio.loop=true;
+  // Start playback directly from the staff tap so mobile browsers allow sound.
+  void audio.play().then(()=>{
+   if(!ringRef.current){audio.pause();audio.currentTime=0;}
+   AR(true);AE("");
+  }).catch(()=>{AR(false);AE("Bell could not play. Check device volume and try again.");});
+ }
+ function testBell(){
+  const audio=bell.current;if(!audio)return;
+  audio.loop=ringRef.current;
+  void audio.play().then(()=>{AR(true);AE("");}).catch(()=>{AR(false);AE("Bell could not play. Try again.");});
+ }
  const call=useCallback(async(action:string,extra:object={},t=token)=>{const r=await fetch("/api/kitchen",{method:"POST",headers:{"Content-Type":"application/json",...(t?{Authorization:"Bearer "+t}:{})},body:JSON.stringify({action,...extra})});const d=await r.json();if(!r.ok)throw Error(d.error||"Request failed");return d;},[token]);
  const refresh=useCallback(async()=>{try{const [d,m,st,p]=await Promise.all([call("list"),fetch("/api/menu",{cache:"no-store"}).then(r=>r.json()),fetch("/api/restaurant-status",{cache:"no-store"}).then(r=>r.json()),call("payment_list")]);if(Array.isArray(p))SP(p);if(Array.isArray(m))MI(m);if(typeof st.is_open==="boolean")RO(st.is_open);const list:Order[]=Array.isArray(d.data)?d.data:[];if(Array.isArray(p)&&p.some((x:Payment)=>x.status==="pending"||x.status==="cash_due"))N("Payment awaiting verification");else if(list.some(o=>o.status==="pending"&&Array.isArray(p)&&p.some((x:Payment)=>x.order_id===o.id&&x.status==="verified")))N("Paid order waiting to be worked on");else N("");seen.current=new Set(list.map(o=>o.id));O(list);X("");}catch(e){X(e instanceof Error?e.message:"Unable to refresh");}},[call]);
  useEffect(()=>{if(!token)return;refresh();const timer=setInterval(refresh,5000);return()=>clearInterval(timer);},[token,refresh]);
@@ -81,8 +80,10 @@ export default function Kitchen(){
  const matches=(o:Order,g:string)=>g==="All"||o.status===(g==="Completed"?(o.fulfillment==="pickup"?"collected":"delivered"):g.toLowerCase());
  const shown=approvedOrders.filter(o=>matches(o,filter));
  return <main className="kitchen"><div className="kitchen-top"><div className="brand"><span className="mark">E</span><div>EMBER <small>KITCHEN · STAFF</small></div></div></div>
+ <audio ref={bell} src="/Realbell.mp4" preload="auto" loop onError={()=>AE("Bell audio could not load.")}/>
  {restoring?<p>Opening kitchen…</p>:!token?<section className="kitchen-login"><span className="eyebrow">STAFF AREA</span><h2>Kitchen sign in</h2><p>Sign in to verify payments and manage approved orders.</p><form onSubmit={login}><label htmlFor="staff-email">Email</label><input id="staff-email" type="email" required value={email} onChange={e=>E(e.target.value)}/><label htmlFor="staff-password">Password</label><input id="staff-password" type="password" required value={password} onChange={e=>P(e.target.value)}/><button className="send" disabled={busy}>{busy?"Signing in…":"Sign in"}</button></form>{error&&<p role="alert">{error}</p>}</section>:<>
  <div className="kitchen-heading"><div><span className="eyebrow">STAFF DASHBOARD</span><h2>Kitchen orders</h2><p>Payments must be verified before orders enter the kitchen queue. Refreshes every 5 seconds.</p></div><div className="kitchen-actions"><button className="outline" onClick={signout}>Sign out</button></div></div>
+ <section className="kitchen-login" style={{marginBottom:12}}><h3>Kitchen bell</h3><p>{audioReady?"Bell enabled on this device.":"Enable the bell to hear new payment submissions."}</p><button className="send" onClick={unlockBell}>{audioReady?"Enable bell again":"Enable bell"}</button> <button className="outline" onClick={testBell}>Test bell</button>{audioError&&<p role="alert">{audioError}</p>}</section>
  {overdue>0&&<p role="alert" className="order-warning">🔔 {overdue} preparation order(s) overdue</p>}{error&&<p role="alert">{error}</p>}{notice&&<p role="alert" className="order-warning">🔔 {notice} · {pendingCount} pending</p>}{pushStatus!=="Notifications enabled on this device."&&<section className="kitchen-login kitchen-alert-setup" style={{marginBottom:12}}><h3>Order alerts</h3><p>Enable notifications once on this device to receive new-order alerts even when the kitchen page is closed.</p><button className="send" disabled={busy||pushStatus.startsWith("Setting")} onClick={enableNotifications}>{pushStatus==="Notifications enabled on this device."?"Notifications enabled":"Enable notifications on this device"}</button>{pushStatus&&<p role="status">{pushStatus}</p>}</section>}
  <nav className="staff-tabs" aria-label="Dashboard sections">{(["Orders","Payments","Controls"] as const).map(t=><button key={t} aria-current={tab===t?"page":undefined} className={tab===t?"active":""} onClick={()=>setTab(t)}>{t}</button>)}</nav>
  {tab==="Payments"&&<KitchenPayments token={token} orders={orders}/>}
