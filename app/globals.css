@@ -294,3 +294,68 @@ main:has(.hero){background:#f7f4ed}
 .menu{padding-top:28px}.menu .heading{border-bottom:1px solid #ddd5c9;padding-bottom:12px}.menu h2{font-size:34px;margin:4px 0}.menu nav{margin:12px 0 18px;overflow-x:auto;flex-wrap:nowrap}.menu nav button{background:#e8e0d4;color:#40352b}.menu nav .active{background:#29231e;color:white}
 .items article{border-radius:16px;background:#fffefa;border:1px solid #e1d8cb;box-shadow:none}.items article img{aspect-ratio:1.65}.info .eyebrow{color:#a43c22}.price button{background:#b83f20}
 @media(max-width:700px){.hero{min-height:235px;padding:22px 4%}.hero h1{font-size:clamp(38px,10vw,58px)}.hero p{font-size:14px}.hero:after{background:linear-gradient(90deg,rgba(28,20,15,.92),rgba(28,20,15,.52) 65%,rgba(28,20,15,.2))}.hero-cta{margin-top:12px}.menu{padding-top:16px}.menu h2{font-size:27px}header:has(.brand){height:62px;min-height:62px;padding:6px 3%}header .brand{flex-shrink:0}header .choices{gap:4px}header .choices button{font-size:11px;padding:6px 7px;min-height:38px}.menu nav{margin:8px 0 12px}.items{gap:10px}.items article img{aspect-ratio:1.45}.info{padding:10px}.info h3{font-size:16px}.price button{min-height:40px}}
+
+/* Full application polish: checkout, payment and staff workspace */
+.checkout-panel{max-width:760px;padding:clamp(18px,4vw,34px)}
+.checkout-panel .heading{gap:16px;flex-wrap:wrap}
+.checkout-panel .heading h2{line-height:1.15}
+.checkout-panel .cartitem{display:flex;flex-direction:column;gap:8px;padding:16px}
+.checkout-panel .cartitem>.outline{align-self:flex-start;margin:0}
+.checkout-panel .step{gap:10px;flex-shrink:0}
+.checkout-panel .choices{margin:8px 0;flex-wrap:wrap}
+.checkout-panel .choices button{flex:1;min-height:46px}
+.checkout-panel form label{margin:16px 0 7px}
+.checkout-panel .send,.checkout-panel .track-submit{min-height:48px}
+.payment-panel .track-detail-card{padding:0;border:0;box-shadow:none;background:transparent}
+.payment-panel .receipt-card{background:#f8f5ee;border:1px solid #e2d9cc;border-radius:16px;padding:18px;margin:14px 0}
+.payment-panel .receipt-card h3{margin:0 0 10px}
+.payment-panel .receipt-card ol{padding-left:22px;line-height:1.6}
+.payment-panel .receipt-card li{margin:6px 0}
+.payment-panel .receipt-card button{min-height:42px}
+.payment-panel select{display:block;margin-top:7px}
+.payment-panel label input{display:block;margin-top:7px}
+.payment-panel form{display:block}
+.payment-panel .track-submit{white-space:normal;padding:12px 16px}
+.kitchen{max-width:1320px;padding:24px clamp(14px,4vw,48px) 64px}
+.kitchen-top{background:#27251f;border-radius:16px;min-height:64px;margin-bottom:24px}
+.kitchen-top .mark{background:#b83f20;color:white}
+.kitchen-heading{align-items:center;gap:16px;margin:20px 0}
+.kitchen-heading h2{margin:4px 0;font-size:clamp(26px,4vw,38px);line-height:1.15}
+.kitchen-heading p{margin:6px 0;line-height:1.5}
+.kitchen .outline{background:#fffefa;color:#39352e;border:1px solid #d5cfc3;min-height:42px}
+.kitchen .staff-tabs{top:0;gap:8px;background:#f7f4ed;padding:10px 0;z-index:5}
+.kitchen .staff-tabs button{min-height:46px;border-radius:12px}
+.kitchen .staff-tabs button.active{background:#b83f20;border-color:#b83f20;color:white}
+.kitchen .kitchen-stats{gap:10px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.kitchen .kitchen-stats button{border-radius:14px;min-height:76px;align-items:flex-start;justify-content:center;gap:4px}
+.kitchen .kitchen-stats button.selected{background:#fff1e7;border:1px solid #b83f20}
+.kitchen .kitchen-filters{gap:8px;margin:14px 0;overflow:visible}
+.kitchen .kitchen-filters button{min-height:40px}
+.kitchen .kitchen-grid{gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.kitchen .kitchen-card{background:#fffefa;border:1px solid #ded8cd;border-radius:18px;padding:18px;box-shadow:0 4px 16px #382c1c0a}
+.kitchen .kitchen-card h3{font-size:22px;line-height:1.2}
+.kitchen .kitchen-card-head{align-items:center}
+.kitchen .payment-summary{background:#f8f4ed;border-color:#e2d9cc;border-radius:12px;padding:14px}
+.kitchen .payment-summary button,.kitchen .order-controls button{background:#b83f20;color:white;min-height:44px;width:100%;padding:10px 14px;border-radius:10px}
+.kitchen .order-controls{gap:10px}
+.kitchen .order-controls label{display:block;line-height:1.4}
+.kitchen .order-controls input,.kitchen .order-controls select{display:block;margin-top:6px}
+.kitchen .kitchen-alert-setup{max-width:none;margin:12px 0;background:#fffefa}
+.kitchen .kitchen-settings{background:#fffefa;border:1px solid #ded8cd;border-radius:16px;padding:16px}
+.kitchen .kitchen-settings .line{gap:12px;flex-wrap:wrap}
+.kitchen .kitchen-login .send{min-height:46px}
+@media(max-width:700px){
+ .kitchen-heading{align-items:flex-start;flex-direction:column}
+ .kitchen .kitchen-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .kitchen .kitchen-stats button{min-height:64px}
+ .kitchen .kitchen-card{padding:14px}
+ .kitchen .staff-tabs button{padding:9px 4px;font-size:14px}
+ .checkout-panel .line{gap:8px}
+ .checkout-panel .receipt-card{padding:13px}
+}
+@media(max-width:560px){
+ .items .price{align-items:stretch}
+ .items .price button{min-height:42px}
+ .checkout-panel .heading .outline{min-height:40px}
+ .checkout-panel .cartitem .line{flex-wrap:wrap}
+}
